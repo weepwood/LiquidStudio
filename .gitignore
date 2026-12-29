@@ -1,0 +1,26 @@
+# Only the project and its distribution files belong in this repository.
+/*
+!/.gitignore
+!/.gitattributes
+!/.github/
+!/README.md
+!/LiquidStudio/
+!/水流质感实验室.html
+!/WebGPU九景实渲.jpg
+!/打开三维工作台.command
+
+.DS_Store
+.env*
+__pycache__/
+*.pyc
+*.log
+*.mp4
+*.webm
+*.mov
+*.zip
+*.ply
+node_modules/
+build/
+build-*/
+.zig-cache/
+zig-out/

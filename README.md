@@ -1,0 +1,40 @@
+# 液态影棚 · LiquidStudio
+
+[**打开实时实验室**](https://weepwood.github.io/LiquidStudio/)　[操作与技术说明](LiquidStudio/README.md)　[入水模拟与实测](LiquidStudio/运动稳定性.md)
+
+在浏览器里移动喷口、拨动液面，观察水柱入水时的飞沫、气泡和涟漪。九种场景都可以切换清水、蜂蜜、牛奶和植物油。模拟在设备上实时运行。
+
+[![九个场景的 WebGPU 实时渲染截图](WebGPU九景实渲.jpg)](https://weepwood.github.io/LiquidStudio/)
+
+## 试试水柱和水帘
+
+1. 按 **3** 选收束水柱，拖动水柱上端，再点水龙头关阀。观察已经流出的液体何时抵达水面。
+2. 按 **4** 换成薄层水帘。按 **P** 在液面和三维粒子之间切换，对照飞沫、气泡和泡沫的位置。
+3. 按 **M** 切换液体，按**空格**定格。在 WebGPU 模式下，等待画面累积到 48 spp 后可保存单帧。
+
+建议开启浏览器硬件加速。右上角显示当前渲染模式。WebGPU 模式支持粒子细化和双层深度追踪，兼容模式会减少细节。[查看同帧对照](LiquidStudio/入水与粒子实测.jpg)
+
+## 本地运行
+
+下载仓库并解压，双击根目录的 [水流质感实验室.html](水流质感实验室.html) 即可离线使用。页面已内嵌 WebAssembly、着色器、缩略图和环境纹理。
+
+C++ FLIP/APIC 求解器通过 WebAssembly 在后台线程运行。WebGPU 负责细化粒子、更新入水区域的波面与二级粒子，并绘制液面。工程另附 macOS 上的 [C++ 与 Metal 离线渲染器](LiquidStudio/README.md#编译并输出)。预渲染视频和本机离线样片包不随仓库分发。
+
+## 开发与部署
+
+需要 Python 3.9+ 和 Node.js 20+。修改 C++ 求解器后先用 Zig 0.14.1 运行 `./LiquidStudio/ui/compile-wasm.sh`。仅修改网页时可直接使用仓库内的 WebAssembly 模块。
+
+在仓库根目录运行下列命令，验证场景并重新生成单文件页面。
+
+```sh
+node LiquidStudio/tests/live.cjs
+node LiquidStudio/tests/motion.cjs
+mkdir -p _site
+rm -f _site/index.html
+python3 -B LiquidStudio/ui/build.py --out _site/index.html
+cp _site/index.html 水流质感实验室.html
+```
+
+推送到 `main` 后，[GitHub Actions](https://github.com/weepwood/LiquidStudio/actions/workflows/pages.yml) 会重新测试并构建，核对生成结果与仓库内的单文件页面一致，然后仅将 `_site/index.html` 部署到 GitHub Pages。
+
+环境贴图和石材纹理取自 Poly Haven，见[素材来源与 CC0 说明](LiquidStudio/README.md#资源)。

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>液态影棚 · 液体仿真实验室</title>
+<style>/*CSS*/</style></head>
+<body>
+<div id="app">
+<header>
+ <div class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 21C11 25 14 7 23 7c6 0 10 4 12 8M4 27c11 3 13-14 22-14 6 0 8 4 11 8M8 32c9 2 14-13 21-13 4 0 6 3 7 7M17 34c6-1 10-13 16-7M5 15c5-1 7-8 13-10"/></svg><div><h1>液态影棚</h1><small>LIQUID STUDIO</small></div></div>
+ <div class="actions"><button class="icon" id="help" data-icon="help" title="使用说明"></button><button class="outline" id="save" data-icon="camera" title="保存当前画面"><span class="text">保存单帧</span></button><button class="primary" id="renderBtn" data-icon="render">渲染动画</button></div>
+</header>
+<main>
+<section class="viewer" aria-label="动态预览">
+ <div id="frame"><video id="film" preload="auto" muted playsinline disablepictureinpicture></video>
+ <div class="info"><span id="num"></span><b id="title"></b></div><div id="quality"></div></div>
+ <div class="controls">
+  <button class="icon" id="back" title="上一帧" data-icon="back"></button>
+  <button class="icon" id="play" title="播放"></button>
+  <button class="icon" id="next" title="下一帧" data-icon="next"></button>
+  <input type="range" id="seek" min="0" max="95" step="1" value="0" aria-label="播放位置">
+  <div class="time"><span id="time">00.00</span><i>/</i><span class="end">04.00</span></div><div class="sep"></div>
+  <div class="speed"><select id="speed" title="播放速度" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><span data-icon="down"></span></div>
+  <button class="icon" id="auto" data-icon="repeat" title="单段循环"></button><button class="icon" id="full" data-icon="expand" title="全屏"></button>
+ </div>
+</section>
+<aside>
+ <div class="head"><h2>液体材质</h2><button id="reset" data-icon="reset">重置</button></div>
+ <div class="materials" aria-label="材质选项"></div>
+ <div class="tabs"><button id="lookTab">画面调节</button><button id="fluidTab">三维流动</button><button id="solveTab">求解器</button></div>
+ <div id="parameters"></div>
+ <div class="note"><span data-icon="info"></span><span id="hint"></span></div>
+</aside>
+</main>
+<section class="rail">
+ <div class="railbar"><div class="flex"><h2>场景预设</h2><small>09</small></div><div class="flex" id="keys"><kbd>1</kbd>–<kbd>9</kbd> 切换场景　<kbd>Space</kbd> 暂停</div><a id="download" hidden>下载本次成片</a></div>
+ <div id="shots"></div>
+</section>
+</div>
+<dialog id="dialog"><div class="head"><h2 id="heading"></h2><button class="icon" id="close" title="关闭" data-icon="close"></button></div><div id="message"></div></dialog>
+<div role="status" id="toast" hidden></div>
+<script>/*APP*/</script>
+</body></html>

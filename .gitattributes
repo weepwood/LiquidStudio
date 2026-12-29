@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.wasm binary
+*.rgb binary
+*.rgba binary
+*.jpg binary
+/水流质感实验室.html -diff linguist-generated=true
