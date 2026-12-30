@@ -277,9 +277,14 @@ vec3 rainforestUnderwater(vec2 uv,float t){
  vec2 q=clamp(vec2(0.50+(uv.x-0.5)*0.78,0.50+uv.y*0.82),vec2(0.002),vec2(0.998));
  vec4 sw=wave(q);
  vec4 bio=life(q);
+ vec4 tr=tracer(q);
  float caustic=0.5+0.5*sin(uv.x*38.0+uv.y*17.0+t*1.6+sw.z*20.0);
  caustic*=0.65+0.35*value(uv*vec2(7.0,11.0)+vec2(t*0.04,-t*0.02));
  vec3 col=plate*(0.78+0.22*U.sky.y);
+ vec2 reflectionUv=clamp(uv+vec2(0.018*sw.y+0.012*tr.x,0.028*sw.z+0.014*tr.y),vec2(0.002),vec2(0.998));
+ vec3 reflectedCanopy=rainforestMap(vec2(reflectionUv.x,0.5*reflectionUv.y)).rgb;
+ float fresnel=smoothstep(0.02,0.52,1.0-uv.y)*(0.21+0.28*abs(sw.x));
+ col=mix(col,reflectedCanopy,fresnel*(0.22+0.12*U.sky.z));
  col+=vec3(0.10,0.31,0.24)*pow(max(0.0,caustic),8.0)*(0.18+0.45*U.sky.z);
  vec3 bed=grit(uv*vec2(1.8,1.35)+vec2(0.31,0.22)).rgb;
  float bottom=smoothstep(0.63,0.98,uv.y);
@@ -288,6 +293,8 @@ vec3 rainforestUnderwater(vec2 uv,float t){
  col+=vec3(0.18,0.40,0.34)*ray*(0.12+0.22*U.sky.y);
  float bubbles=pow(max(0.0,noiseMap(uv*vec2(25.0,19.0)+vec2(t*0.03)).b-0.74)*3.2,2.0);
  col+=vec3(0.26,0.62,0.58)*bubbles*(0.16+0.28*bio.x);
+ float drifting=clamp(length(tr.xy)*5.0+tr.z*0.75,0.0,1.0);
+ col+=vec3(0.08,0.26,0.22)*drifting*(0.07+0.16*smoothstep(0.1,0.82,uv.y));
  return col;
 }
 vec3 rainforestAbove(vec2 uv,float t){
@@ -299,6 +306,9 @@ vec3 rainforestAbove(vec2 uv,float t){
  float pool=smoothstep(horizon-0.02,horizon+0.045,p.y);
  vec2 q=clamp(vec2(0.50+(p.x-0.5)*0.75,0.50+(p.y-horizon)*1.20),vec2(0.002),vec2(0.998));
  vec4 sw=wave(q);
+ vec4 impactState=wave(vec2(0.47,0.505));
+ vec4 impactLife=life(vec2(0.47,0.505));
+ vec4 impactTracer=tracer(vec2(0.47,0.505));
  vec3 bed=grit(p*vec2(1.7,1.25)+vec2(0.22,0.16)).rgb;
  float local=0.5+0.5*sin(p.x*31.0+p.y*15.0+t*2.1+sw.z*17.0);
  float waterNoise=value(p*vec2(16.0,23.0)+vec2(t*0.17,-t*0.08));
@@ -307,6 +317,15 @@ vec3 rainforestAbove(vec2 uv,float t){
  water+=vec3(0.09,0.22,0.12)*pow(max(0.0,local),14.0)*(0.10+0.42*U.light.z);
  water+=vec3(0.015,0.11,0.08)*clamp(sw.x,0.0,1.0)*(0.12+0.34*U.bio.w);
  col=mix(col,water,0.34*pool);
+ float impactPower=clamp(0.34+2.4*abs(impactState.y)+1.6*abs(impactState.z)+0.72*impactLife.x+3.0*length(impactTracer.xy),0.0,1.0);
+ vec2 splashD=(q-vec2(0.47,0.505))*vec2(1.0,1.42);
+ float splashRadius=length(splashD);
+ float pulse=fract(t*0.34+0.17*value(vec2(t*0.13,0.4)));
+ float ring=exp(-pow((splashRadius-(0.024+0.072*pulse))/0.0095,2.0))*smoothstep(0.0,0.12,pulse);
+ float ring2=exp(-pow((splashRadius-(0.052+0.065*pulse))/0.013,2.0))*smoothstep(0.08,0.24,pulse);
+ float crown=exp(-pow((splashRadius-0.025)/0.035,2.0))*exp(-pow((q.y-0.505)/0.075,2.0));
+ col+=vec3(0.08,0.14,0.11)*(ring*0.74+ring2*0.42)*impactPower;
+ col+=vec3(0.30,0.39,0.32)*crown*(0.08+0.28*impactPower);
  float centerX=0.505+0.006*sin(t*0.75);
  float fallX=abs(p.x-centerX-0.009*sin(p.y*16.0+t*1.3));
  float width=0.040+0.014*value(vec2(p.y*8.0,t*0.1));
@@ -320,6 +339,15 @@ vec3 rainforestAbove(vec2 uv,float t){
  float reflection=exp(-pow(abs((p.x-centerX)/0.19),2.0))*smoothstep(horizon+0.01,0.74,p.y);
  reflection*=0.40+0.60*sin(p.y*58.0-t*2.6+waterNoise*4.0)*sin(p.y*21.0+t*0.7);
  col+=vec3(0.05,0.17,0.10)*max(0.0,reflection)*pool;
+ float splashPower=clamp(0.28+2.2*abs(impactState.y)+1.4*abs(impactState.z)+0.56*impactLife.x,0.0,1.0);
+ vec2 splash=(q-vec2(0.47,0.505))*vec2(1.0,1.38);
+ float splashR=length(splash);
+ float phase=fract(t*0.31+value(vec2(t*0.11,2.7)));
+ float impactRing=exp(-pow((splashR-(0.022+0.073*phase))/0.010,2.0))*smoothstep(0.0,0.14,phase);
+ float impactRing2=exp(-pow((splashR-(0.054+0.059*phase))/0.014,2.0))*smoothstep(0.08,0.25,phase);
+ float crown2=exp(-pow((splashR-0.027)/0.036,2.0))*exp(-pow((q.y-0.505)/0.083,2.0));
+ col+=vec3(0.07,0.12,0.09)*(impactRing*0.82+impactRing2*0.5)*splashPower;
+ col+=vec3(0.32,0.41,0.34)*crown2*(0.09+0.30*splashPower);
  return col;
 }
 vec4 rainforestScene(vec2 uv){

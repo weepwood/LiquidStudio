@@ -80,12 +80,13 @@ function coastGPU(canvas,rig,bed){
    current^=1
   }
   pass(enc,'coast','sea'+current,[film],data)
-  if(data[28]*data[20]*data[15]>0&&data[31]<1.5){
+  if(data[28]*data[20]*data[15]>0&&data[31]<2.5){
    const key='dots'+current
    queue.writeBuffer(uniforms[key],0,data)
    const points=enc.beginRenderPass({colorAttachments:[{view:film,loadOp:'load',storeOp:'store'}]})
    points.setPipeline(pipelines.sparks);points.setBindGroup(0,bindings[key])
-   points.draw(3,coastN*coastN);points.end()
+   const count=data[31]>1.5?128*128:coastN*coastN
+   points.draw(3,count);points.end()
   }
   pass(enc,'blur','blur',[halo],data)
   pass(enc,'finish','finish',[ctx.getCurrentTexture().createView()],data)
@@ -177,7 +178,7 @@ function coastGL(canvas,bed){
   }
   const state=grids[current].tex
   pass('coast',scene,[state[0],state[1],sources[0],sources[1],sources[2],sources[3],state[2],sources[4]],data)
-  if(data[28]*data[20]*data[15]>0&&data[31]<1.5)pass('sparks',scene,[state[0],state[1],map,state[2],sources[3]],data)
+  if(data[28]*data[20]*data[15]>0&&data[31]<2.5)pass('sparks',scene,[state[0],state[1],map,state[2],sources[3]],data)
   pass('blur',low,scene.tex,data)
   pass('finish',null,[...scene.tex,...low.tex],data)
  }}

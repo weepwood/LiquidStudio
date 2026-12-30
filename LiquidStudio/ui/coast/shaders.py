@@ -64,7 +64,8 @@ def particles(gpu):
         vs = source+convert(anchor+body)+"""
 struct Point { @builtin(position) pos:vec4f, @location(0) loc:vec2f, @location(1) power:f32 }
 @vertex fn vs(@builtin(instance_index) i:u32,@builtin(vertex_index) j:u32)->Point{
- let uv=(vec2f(f32(i%384u),f32(i/384u))+0.5)/384.0;
+ let side=select(384u,128u,U.light.w>1.0);
+ let uv=(vec2f(f32(i%side),f32(i/side))+0.5)/f32(side);
  let pt=spark(uv);
  let offset=vec2f(f32((j<<1u)&2u),f32(j&2u))*2.0-1.0;
  return Point(vec4f(pt.xy+2.0*U.grid.zw*offset*pt.z,0,1),offset,pt.w);
@@ -76,7 +77,8 @@ struct Point { @builtin(position) pos:vec4f, @location(0) loc:vec2f, @location(1
     vs = source.split('layout(location=0) out')[0].replace('in vec2 uv;', 'out vec2 locV; out float powerV;')
     vs += anchor+body+"""
 void main(){
- vec2 q=(vec2(gl_InstanceID%384,gl_InstanceID/384)+0.5)/384.0;
+ int side=U.light.w>1.0?128:384;
+ vec2 q=(vec2(gl_InstanceID%side,gl_InstanceID/side)+0.5)/float(side);
  vec4 pt=spark(q);
  locV=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.0-1.0;
  powerV=pt.w;
