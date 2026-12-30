@@ -24,6 +24,7 @@ jobs:
         run: |
           node LiquidStudio/tests/live.cjs
           node LiquidStudio/tests/motion.cjs
+          node LiquidStudio/tests/shore.cjs
       - name: Build and verify the standalone page
         run: |
           mkdir _site

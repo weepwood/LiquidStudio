@@ -5,10 +5,11 @@ class LiveStudio {
   this.tool='stir';this.contacts=new Map()
   this.field=null;this.draw=null;this.dirty=false;this.recorder=null
   this.last=0;this.elapsed=TICK*.5;this.keyboard=[.33,.59]
-  this.limits=()=>this.field.band?[5,48]:[22,77]
+  this.limits=()=>scene===9?[5,65]:this.field.band?[5,48]:[22,77]
  }
  values(){return this.options[scene][active().mat]}
  dials(){
+  if(scene===9)return beachDials(tab)
   const pct=x=>x+'%',x=v=>(v/100).toFixed(2)+'×',deg=v=>v+'°'
   return [
    [['flow',scene<2?'流速':scene===7?'落滴频率':'入流速度',0,175,v=>v?x(v):'已关闭'],
@@ -27,7 +28,7 @@ class LiveStudio {
  }
  valveState(){
   const enabled=this.values().flow>0,btn=$('#valve')
-  const verb=scene===7?'自动落滴':scene<2?'水流':'入流'
+  const verb=scene===9?'涌浪':scene===7?'自动落滴':scene<2?'水流':'入流'
   btn.title=(enabled?'关闭':'恢复')+verb;btn.setAttribute('aria-label',btn.title)
   on(btn,enabled)
  }
@@ -36,11 +37,13 @@ class LiveStudio {
   if(p.flow){p.previous=p.flow;p.flow=0}else p.flow=p.previous||100
   this.changed('flow');dials()
   if(!playing)toggle(true)
+  if(scene===9)return toast(p.flow?'已恢复涌浪':'涌浪已关闭，仍可拨动近岸浅水')
   toast(p.flow?'已恢复流动':'已关闭流动，仍可拨水或投放液滴')
  }
  hint(){
   const msg=$('#hint'),f=this.field
   msg.style.color=''
+  if(scene===9)return beachHint(this)
   if(this.particles){msg.textContent=this.rig?'白圈为主求解气泡，彩色标记为二级粒子。用视角工具观察入水和上浮。':'亮色粒子流速更高，白色空心点是气泡。用视角工具观察水下运动。';return}
   if(!playing&&this.rig){msg.textContent='已定格。累计至 48 次采样后可保存单帧。调整视角或材质可重新采样。';return}
   if(!playing){msg.textContent='模拟已暂停。按空格继续，也可拖动液面恢复。';return}
@@ -53,7 +56,7 @@ class LiveStudio {
  }
  tip(){
   const f=this.field
-  const msg=this.tool==='drop'?'点按落滴 · 拖动连续投放':this.tool==='orbit'?'拖动旋转 · 滚轮或双指缩放':
+  const msg=scene===9?({stir:'划过浅水 · 激起蓝色微光',source:'点按掀浪 · 观察水流绕礁',drop:'点按水面 · 激起一圈蓝光',orbit:'拖动转动视角 · 双指缩放'})[this.tool]:this.tool==='drop'?'点按落滴 · 拖动连续投放':this.tool==='orbit'?'拖动旋转 · 滚轮或双指缩放':
    this.tool==='source'?(f.river?'拖动石头改变水流':f.band?'上下拖动牵引水带':'在画面中拖动落点'):
    f.river?'拖动水面拨水 · 抓住石头移动':f.band?'拖动水带 · 松手回弹':f.i===7?'拖动水面拨水 · 选择落滴可连续投放':'拖动水面拨水 · 抓住液柱移动落点'
   const el=$('#tip')
@@ -72,9 +75,9 @@ class LiveStudio {
   const moreHelp=location.protocol==='file:'||location.origin==='http://127.0.0.1:53851'
     ? '如已在同一目录安装离线样片包，可打开 <a id="offline" href="离线成片工作台.html">离线成片工作台</a>。'
     : '详见 <a href="https://github.com/weepwood/LiquidStudio/tree/main/LiquidStudio" target="_blank" rel="noopener noreferrer">求解器与操作说明</a>。'
-  $('#help').onclick=()=>dialog('实时交互','<p><strong>拨水</strong>　按住并划过液面。抓住水柱可以将它拉向一侧。在溪流里试试移动石头。</p><p><strong>落滴和视角</strong>　点按投放液滴，连续拖动可反复投放。选中视角后拖动旋转，双指或滚轮缩放。</p><p><strong>控制</strong>　水龙头开关控制入流，圆箭头重新开始模拟。空格暂停，M 切换液体，数字 1–9 选场景。画布聚焦时，用方向键定位，回车操作。</p><p><strong>录制交互</strong>　记录实时画布，再次点击结束并下载，单次最长 60 秒。录制期间保持页面可见。</p><p><strong>三维求解</strong>　C++ FLIP / APIC 后台求解。WebGPU 对每个母粒子执行 4 或 8 倍细化，独立更新子粒子速度与位置。显示的液体数仅统计当前子粒子。兼容模式 WebGL 只统计母粒子。</p><p><strong>定格精算</strong>　WebGPU 模式下按空格暂停，当前视角逐步合并 48 次采样。可转动镜头后保存单帧。画面采用双层深度追踪和环境光照。点「查看粒子」或按 P 查看原始三维位置，亮色表示流速更高，白色空心点代表气泡。右上角显示绘制帧率，粒子视图右下角显示求解步频。视野边缘采用延展水面。</p><p>切换液体时沿用当前流场并改变材料参数。若浏览器不支持所需功能，右上角会显示简化预览状态。'+moreHelp+'环境与石材纹理来自 Poly Haven（CC0）。</p>')
+  $('#help').onclick=()=>dialog('实时交互','<p><strong>蓝眼泪海滩</strong>　按 0 进入。拖动近岸浅水唤起蓝光，按 P 查看发光分布。点击波浪图标可关闭涌浪，按 M 切换海滩预设。</p><p><strong>拨水</strong>　按住并划过液面。抓住水柱可以将它拉向一侧。在溪流里试试移动石头。</p><p><strong>落滴和视角</strong>　点按投放液滴，连续拖动可反复投放。选中视角后拖动旋转，双指或滚轮缩放。</p><p><strong>控制</strong>　水龙头开关控制入流，圆箭头重新开始模拟。空格暂停，M 切换液体，数字 1–9 选场景。画布聚焦时，用方向键定位，回车操作。</p><p><strong>录制交互</strong>　记录实时画布，再次点击结束并下载，单次最长 60 秒。录制期间保持页面可见。</p><p><strong>三维求解</strong>　C++ FLIP / APIC 后台求解。WebGPU 对每个母粒子执行 4 或 8 倍细化，独立更新子粒子速度与位置。显示的液体数仅统计当前子粒子。兼容模式 WebGL 只统计母粒子。</p><p><strong>定格精算</strong>　WebGPU 模式下按空格暂停，当前视角逐步合并 48 次采样。可转动镜头后保存单帧。画面采用双层深度追踪和环境光照。点「查看粒子」或按 P 查看原始三维位置，亮色表示流速更高，白色空心点代表气泡。右上角显示绘制帧率，粒子视图右下角显示求解步频。视野边缘采用延展水面。</p><p>切换液体时沿用当前流场并改变材料参数。若浏览器不支持所需功能，右上角会显示简化预览状态。'+moreHelp+'环境与石材纹理来自 Poly Haven（CC0）。</p>')
   for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>this.choose(b.dataset.tool)
-  $('#orbit').ondblclick=()=>{const p=this.values(),d=livePreset(scene,active().mat);p.pitch=d.pitch;p.yaw=0;p.scale=100;this.cameraChange()}
+  $('#orbit').ondblclick=()=>{const p=this.values(),d=livePreset(scene,active().mat);p.pitch=d.pitch;p.yaw=d.yaw;p.scale=d.scale;this.cameraChange()}
   $('#rewind').onclick=()=>this.reset(false)
   $('#valve').onclick=()=>this.switchFlow()
   $('#capture').onclick=()=>this.record()
@@ -100,6 +103,11 @@ class LiveStudio {
   }
   this.canvas.addEventListener('webglcontextlost',e=>{
    e.preventDefault();if(this.rig)return
+   if(scene===9){
+    const fresh=this.lastCanvas.cloneNode(false)
+    this.lastCanvas=fresh;this.draw=software(fresh);this.gpu=false
+    this.attachOnReturn=true;return
+   }
    this.stop();this.end();this.useCPU()
    this.events();this.dirty=true;this.hint()
    this.engine?.view(false);this.engine?.badge()
@@ -112,7 +120,10 @@ class LiveStudio {
    if(!rig){this.loadingGPU=false;return}
    this.pendingRig=rig;this.dirty=true
   }).catch(e=>{console.warn('WebGPU 初始化失败',e.message);this.loadingGPU=false})
-  $('#particles').onclick=()=>this.engine.view(!this.particles)
+  $('#particles').onclick=()=>{
+   if(scene!==9)return this.engine.view(!this.particles)
+   this.field.solo=!this.field.solo;this.dirty=true;this.hint();beachBadge(this)
+  }
  }
  activateGPU(){
   if(!this.pendingRig||this.contacts.size||this.recorder||this.engine.failed||!this.field.parents?.length)return
@@ -124,7 +135,16 @@ class LiveStudio {
   this.choose(this.tool);this.dirty=true;this.engine.badge()
  }
  restoreGraphics(){
-  if(!this.rig)return
+  if(scene===9){
+   this.end();this.stop();this.pendingRig=null;this.coastGPU=null;this.loadingGPU=false
+   if(this.rig){
+    this.lastCanvas=this.fallbackState.canvas;this.draw=this.fallbackState.draw
+    this.gpu=this.fallbackState.gpu;this.rig=null
+   }
+   openBeach(this);beachBadge(this);return
+  }
+  this.coastGPU=null
+  if(!this.rig){this.pendingRig=null;this.loadingGPU=false;return}
   this.end();this.stop()
   const prior=this.fallbackState
   if(this.field){this.field.hydro=false;this.field.jetSolve=false}
@@ -142,6 +162,8 @@ class LiveStudio {
  show(){
   const i=scene,m=active().mat,source=$('#source')
   this.end()
+  if(i===9)return showBeach(this)
+  if(this.lastCanvas)leaveBeach(this)
   if(!this.field||this.field.i!==i){
    this.field=new FlowField(i,m,this.values())
    this.tool='stir';this.keyboard=[.33,.59]
@@ -178,6 +200,7 @@ class LiveStudio {
    const height=2*Math.round(width*r.height/r.width/2)
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
   }
+  if(scene===9)return renderBeach(this)
   try{this.draw(this.field,this.field.camera(r.width/r.height),this.particles)}
   catch(e){if(!this.rig)throw e;console.warn('WebGPU 绘制失败',e.message);this.restoreGraphics();return}
   if(this.rig&&!playing)this.engine.badge()
@@ -187,18 +210,21 @@ class LiveStudio {
   if(!this.field)return
   const delta=this.last?min(.082,.001*(time-this.last)):0
   this.last=time
-  const step0=this.field.tick
-  if(playing){
-   this.elapsed+=delta*speed()
-   while(this.elapsed>=TICK-.00035){
-    if(this.gesture==='drop'&&this.field.tick-this.dropped>=11)this.throwDrop()
-    this.field.step();this.elapsed-=TICK;this.dirty=true
+  if(scene===9)beachFrame(this,delta,time)
+  else {
+   const step0=this.field.tick
+   if(playing){
+    this.elapsed+=delta*speed()
+    while(this.elapsed>=TICK-.00035){
+     if(this.gesture==='drop'&&this.field.tick-this.dropped>=11)this.throwDrop()
+     this.field.step();this.elapsed-=TICK;this.dirty=true
+    }
    }
+   if(this.pendingRig)this.activateGPU()
+   if(this.rig&&!playing&&!this.particles&&this.rig.count<48)this.dirty=true
+   this.engine.frame(time,this.field.tick-step0)
+   if(this.dirty)this.render()
   }
-  if(this.pendingRig)this.activateGPU()
-  if(this.rig&&!playing&&!this.particles&&this.rig.count<48)this.dirty=true
-  this.engine.frame(time,this.field.tick-step0)
-  if(this.dirty)this.render()
   if(this.recorder){
    const sec=Math.floor((performance.now()-this.began)*.001)
    $('#capture span').textContent='结束 '+Math.floor(sec/60)+':'+two(sec%60)
@@ -260,6 +286,7 @@ class LiveStudio {
   $('#tip').classList.add('away')
   if(tool==='orbit')return
   if(!playing)toggle(true)
+  if(scene===9){this.move(point,true);return}
   if(f.river&&tool!=='drop'){
    let near=Infinity
    for(let j=0;j<f.rocks.length;j++){
@@ -283,13 +310,16 @@ class LiveStudio {
   const dx=point[0]-this.start[0],dy=point[1]-this.start[1]
   this.keyboard=point
   if(this.gesture==='orbit'){
-   p.yaw=clamp(Math.round(this.pose[0]-dx*148),-80,80)
+   const limit=scene===9?53:80
+   p.yaw=clamp(Math.round(this.pose[0]-dx*148),-limit,limit)
    p.pitch=clamp(Math.round(this.pose[1]+dy*77),...this.limits())
    this.cameraChange();return
   }
   this.locate(point)
   const [x,z]=c.plane(...point)
-  if(this.gesture==='drop'){
+  if(scene===9&&this.gesture!=='drop'){
+   if(!f.disturb(f.stroke||[x,z],[x,z],this.gesture,first)&&first)toast('请在近岸浅水区拨水')
+  }else if(this.gesture==='drop'){
    this.dropSite=f.band?[(point[0]-.5)*c.half*2,0]:[x,z]
    if(first)this.throwDrop()
   }else if(f.band){
@@ -332,7 +362,7 @@ class LiveStudio {
   }else{
    const x=Number(k==='ArrowRight')-Number(k==='ArrowLeft'),y=Number(k==='ArrowDown')-Number(k==='ArrowUp')
    if(this.tool==='orbit'){
-    const p=this.values();p.yaw=clamp(p.yaw+x*4,-80,80);p.pitch=clamp(p.pitch+y*4,...this.limits());this.cameraChange()
+    const p=this.values();p.yaw=clamp(p.yaw+x*4,scene===9?-53:-80,scene===9?53:80);p.pitch=clamp(p.pitch+y*4,...this.limits());this.cameraChange()
    }else{
     this.keyboard=[clamp(this.keyboard[0]+x*.033,.02,.98),clamp(this.keyboard[1]+y*.05,.02,.98)]
     this.locate(this.keyboard)
@@ -341,6 +371,7 @@ class LiveStudio {
   return true
  }
  save(){
+  if(scene===9&&!this.beachRenderer)return toast('海滩正在加载，请稍后保存')
   this.render()
   const a=document.createElement('canvas');a.width=this.canvas.width;a.height=this.canvas.height
   const ctx=a.getContext('2d');ctx.fillStyle=liveBackground(scene);ctx.fillRect(0,0,a.width,a.height);ctx.drawImage(this.canvas,0,0)
@@ -353,6 +384,7 @@ class LiveStudio {
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  }
  record(){
+  if(scene===9&&!this.beachRenderer)return toast('海滩正在加载，请稍后录制')
   if(this.recorder)return this.stop()
   if(!window.MediaRecorder||!this.canvas.captureStream)return toast('当前浏览器不支持录制，可使用保存单帧。')
   const type=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/mp4','video/webm'].find(s=>MediaRecorder.isTypeSupported(s))

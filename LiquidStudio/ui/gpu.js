@@ -148,7 +148,7 @@ async function makeGPU(studio){
  if(err)throw Error(err.message)
  let which=0,lastField=null,lastTick=0,prevFactor=0,seq=0,sample=0,lastKey=''
  let lastUpdate=0,lastMat=-1,runIndex=0
- const rig={hydro:{surf,loads,traces,events,currents,potential:pot[1]},canvas,dev,capacity,steps:0,factor:8,complete:0,get count(){return sample},get fine(){return state[which]},get guide(){return parents}}
+ const rig={coastMaps:[tex[2],tex[3],grain],hydro:{surf,loads,traces,events,currents,potential:pot[1]},canvas,dev,capacity,steps:0,factor:8,complete:0,get count(){return sample},get fine(){return state[which]},get guide(){return parents}}
  rig.draw=(f,c,points)=>{
   const p=f.p,d=f.markers,active=!!(d&&f.parents?.length)
   const changed=f!==lastField,advance=!!d&&(changed||f.revision!==seq)

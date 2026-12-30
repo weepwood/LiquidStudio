@@ -2,11 +2,13 @@
 import base64
 import json
 from pathlib import Path
+from coast.shaders import programs
 HERE=Path(__file__).resolve().parent
 
 def live_source():
-    files=['bridge.js','flow.js','shapes.js','dots.js','draw.js','canvas.js','gpu.js']
+    files=['coast/render.js','coast/preview.js','coast/beach.js','coast/studio.js','bridge.js','flow.js','shapes.js','dots.js','draw.js','canvas.js','gpu.js']
     payload='\n'.join((HERE/f).read_text(encoding='utf8') for f in files)
+    payload=payload.replace('/*COAST*/{}',json.dumps(programs()))
     shaders={k:(HERE/('liquid.'+k)).read_text(encoding='utf8') for k in ['vert','frag']}
     names=['studio_small_03.rgb','monbachtal_riverbank.rgb','dry_river_pebblesDiffuse.rgba','mossy_rockDiffuse.rgba']
     tex=[base64.b64encode((HERE.parent/'assets'/file).read_bytes()).decode('ascii') for file in names]

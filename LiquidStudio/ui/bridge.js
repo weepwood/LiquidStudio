@@ -41,6 +41,7 @@ class FlipDriver {
   this.studio.dirty=true;if(this.field)this.studio.hint();this.badge()
  }
  badge(){
+  if(scene===9)return beachBadge(this.studio)
   const f=this.field,b=$('#quality'),btn=$('#particles'),d=f?.markers
   $('#phases').hidden=!this.studio.particles||!this.studio.rig||!f?.parents?.length
   if(!f?.census)for(let j=1;j<4;j++)$('#phase'+j).textContent='–'

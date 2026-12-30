@@ -1,12 +1,18 @@
 # 液态影棚 · LiquidStudio
 
-[**打开实时实验室**](https://weepwood.github.io/LiquidStudio/)　[操作与技术说明](LiquidStudio/README.md)　[入水模拟与实测](LiquidStudio/运动稳定性.md)
+[**直达蓝眼泪海滩**](https://weepwood.github.io/LiquidStudio/#beach)　[打开实时实验室](https://weepwood.github.io/LiquidStudio/)　[操作与技术说明](LiquidStudio/README.md)　[入水模拟与实测](LiquidStudio/运动稳定性.md)
 
-在浏览器里移动喷口、拨动液面，观察水柱入水时的飞沫、气泡和涟漪。九种场景都可以切换清水、蜂蜜、牛奶和植物油。模拟在设备上实时运行。
+在浏览器里移动喷口、拨动液面，观察水柱入水时的飞沫、气泡和涟漪。共十种场景。前九景可以切换清水、蜂蜜、牛奶和植物油，蓝眼泪海滩有独立的夜景与发光设置。模拟在设备上实时运行。
 
-[![九个场景的 WebGPU 实时渲染截图](WebGPU九景实渲.jpg)](https://weepwood.github.io/LiquidStudio/)
+## 蓝眼泪海滩
+
+[![拨动近岸浅水时，蓝光在礁石周围亮起](LiquidStudio/蓝眼泪海滩.jpg)](https://weepwood.github.io/LiquidStudio/#beach)
+
+按 **0** 进入海滩，在画面下半部沿礁石划一道弧，松开后看蓝色光点渐渐消退。按 **P** 查看发光分布，按 **M** 切换微澜、静湾、潮涌和浅滩。[查看操作与实现方案](LiquidStudio/蓝眼泪海滩.md)
 
 ## 试试水柱和水帘
+
+[![九个流体场景的 WebGPU 实时渲染截图](WebGPU九景实渲.jpg)](https://weepwood.github.io/LiquidStudio/)
 
 1. 按 **3** 选收束水柱，拖动水柱上端，再点水龙头关阀。观察已经流出的液体何时抵达水面。
 2. 按 **4** 换成薄层水帘。按 **P** 在液面和三维粒子之间切换，对照飞沫、气泡和泡沫的位置。
@@ -18,7 +24,7 @@
 
 下载仓库并解压，双击根目录的 [水流质感实验室.html](水流质感实验室.html) 即可离线使用。页面已内嵌 WebAssembly、着色器、缩略图和环境纹理。
 
-C++ FLIP/APIC 求解器通过 WebAssembly 在后台线程运行。WebGPU 负责细化粒子、更新入水区域的波面与二级粒子，并绘制液面。工程另附 macOS 上的 [C++ 与 Metal 离线渲染器](LiquidStudio/README.md#编译并输出)。预渲染视频和本机离线样片包不随仓库分发。
+海滩在 GPU 上独立求解浅水波和发光输运。前九景的 C++ FLIP/APIC 求解器通过 WebAssembly 在后台线程运行。WebGPU 负责细化粒子、更新入水区域的波面与二级粒子，并绘制液面。工程另附 macOS 上的 [C++ 与 Metal 离线渲染器](LiquidStudio/README.md#编译并输出)。预渲染视频和本机离线样片包不随仓库分发。
 
 ## 开发与部署
 
@@ -29,6 +35,7 @@ C++ FLIP/APIC 求解器通过 WebAssembly 在后台线程运行。WebGPU 负责�
 ```sh
 node LiquidStudio/tests/live.cjs
 node LiquidStudio/tests/motion.cjs
+node LiquidStudio/tests/shore.cjs
 mkdir -p _site
 rm -f _site/index.html
 python3 -B LiquidStudio/ui/build.py --out _site/index.html

@@ -4,6 +4,7 @@ const TAU=2*Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const GRID=193, MID=(GRID-1)/2, CELL=.05, TICK=1/60
 const {sin,cos,sqrt,exp,abs,max,min}=Math
 function livePreset(i,m){
+ if(i===9)return beachPreset(m)
  return {flow:100,wide:100,mu:[8,89,17,39][m],noise:[24,88,36,62,34,45,10,18,31][i],
   waves:[56,85,52,52,42,54,18,72,45][i],mist:[51,6,23,19][m],force:65,brush:100,
   drop:100,yaw:0,pitch:i<2?56:(i===4||i===5)?13:i===6?19:i===7?39:i===2?28:31,scale:100,
