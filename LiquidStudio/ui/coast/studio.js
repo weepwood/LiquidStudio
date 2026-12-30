@@ -1,4 +1,5 @@
 const beachLooks=['微澜','静湾','潮涌','浅滩']
+const coastLooks=()=>scene===10?rainforestLooks:beachLooks
 function disposeBeach(studio){
  for(const key of ['coastGPU','coastGL','coastPreview']){
   studio[key]?.destroy?.()
@@ -8,11 +9,11 @@ function disposeBeach(studio){
 }
 function beachBadge(studio){
  const b=$('#quality'),f=studio.field
- if(!f||f.i!==9)return
+ if(!f||f.i<9)return
  const mode=studio.beachRenderer?.name||'正在载入海滩'
  b.classList.toggle('limited',mode==='软件预览')
  b.textContent=mode+(!playing?' · 暂停':f.fps?' · '+f.fps+' FPS':'')
- b.title='浅水波与发光输运 · 384 × 384 网格 · 固定步长 1/60 秒'
+ b.title=scene===10?'雨林瀑布浅水波与体积光 · 384 × 384 网格 · 固定步长 1/60 秒':'浅水波与发光输运 · 384 × 384 网格 · 固定步长 1/60 秒'
  if(mode==='软件预览')b.title='当前设备仅显示简化波面，完整效果需要 WebGPU 或 WebGL 2 浮点纹理'
  const btn=$('#particles')
  btn.hidden=mode==='软件预览'||!studio.beachRenderer
@@ -23,28 +24,28 @@ function beachBadge(studio){
 function beachHint(studio){
  const msg=$('#hint')
  msg.textContent=!playing?'已暂停，可转动视角观察礁石周围的光点。':studio.field.solo?
-  '正在单独显示发光区域。按 P 返回海面。':tab===2?'调节远岸灯光和水面反射，观察蓝光照亮水下卵石。':
+  '正在单独显示发光区域。按 P 返回海面。':tab===2?(scene===10?'调节林下亮度、天窗光束和水下透光，观察瀑布雾气随曝光变化。':'调节远岸灯光和水面反射，观察蓝光照亮水下卵石。'):
   studio.tool==='orbit'?'向下拖动视角看近处浅滩。滚轮缩放，双击「视角」复位。':
   studio.tool==='source'?'点按水面掀起一小排浪，观察光带绕开礁石。':
   studio.tool==='drop'?'点按落下一滴水，按住可连续投放。':
-  '划过近岸浅水，观察蓝光随波散开。关闭涌浪后，可单独观察拨水留下的余辉。'
+  scene===10?'拨动瀑布入水潭，观察水面波纹、雾气和树冠间的体积光。':'划过近岸浅水，观察蓝光随波散开。关闭涌浪后，可单独观察拨水留下的余辉。'
 }
 function beachUI(show){
  document.body.classList.toggle('beach',show)
  const valveIcon=$('#valve svg')
  if(!valveIcon.dataset.tap)valveIcon.dataset.tap=valveIcon.innerHTML
  valveIcon.innerHTML=show?'<path d="M2 7q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 17q2.5-3 5 0t5 0 5 0 5 0"/>':valveIcon.dataset.tap
- $('aside h2').textContent=show?'海滩预设':'液体材质'
- $('.materials').setAttribute('aria-label',show?'海滩预设':'材质选项')
- $('#lookTab').textContent=show?'波浪与发光':'实时流动'
- $('#solveTab').textContent=show?'夜景光照':'材质光照'
+ $('aside h2').textContent=show?(scene===10?'雨林瀑布':'海滩预设'):'液体材质'
+ $('.materials').setAttribute('aria-label',show?(scene===10?'雨林瀑布预设':'海滩预设'):'材质选项')
+ $('#lookTab').textContent=show?(scene===10?'水潭与瀑布':'波浪与发光'):'实时流动'
+ $('#solveTab').textContent=show?(scene===10?'雨林体积光':'夜景光照'):'材质光照'
  if(show){
   $('#stir').lastChild.textContent='拨水'
   $('#source').lastChild.textContent='掀浪'
   $('#source').title='在指定位置掀起一排浪'
-  $('#title').textContent='蓝眼泪 · '+beachLooks[active().mat]
-  $('#num').textContent='10'
-  document.querySelectorAll('.shot').forEach((el,j)=>on(el,j===9))
+  $('#title').textContent=(scene===10?'雨林瀑布 · ':'蓝眼泪 · ')+coastLooks()[active().mat]
+  $('#num').textContent=String(scene+1).padStart(2,'0')
+  document.querySelectorAll('.shot').forEach((el,j)=>on(el,j===scene))
  }else{
   const btn=$('#particles')
   btn.title='在三维粒子和液面之间切换 (P)'
@@ -60,11 +61,11 @@ function beachView(studio,renderer){
  studio.beachRenderer=renderer
  studio.canvas.dataset.tool=studio.tool
  studio.canvas.style.background='#08172d'
- studio.canvas.setAttribute('aria-label','蓝眼泪海滩，拖动近岸浅水激起蓝光。方向键定位，回车拨水。')
+ studio.canvas.setAttribute('aria-label',scene===10?'雨林瀑布水潭，拖动水面观察瀑布入水和体积光。方向键定位，回车拨水。':'蓝眼泪海滩，拖动近岸浅水激起蓝光。方向键定位，回车拨水。')
 }
 function openBeach(studio){
  const ready=studio.rig||studio.pendingRig
- studio.bed??=coastBed()
+ if(studio.coastVariant!==scene){disposeBeach(studio);studio.bed=coastBed(scene===10);studio.coastVariant=scene}
  const newCanvas=()=>studio.canvas.cloneNode(false)
  if(ready&&!studio.noBeachGPU){
   try{
@@ -83,7 +84,7 @@ function openBeach(studio){
     canvas.addEventListener('webglcontextlost',e=>{
      e.preventDefault()
      studio.coastGL=null
-     if(scene===9&&studio.canvas===canvas){studio.stop();studio.end();studio.coastGL=null;openBeach(studio);beachBadge(studio)}
+     if(scene>=9&&studio.canvas===canvas){studio.stop();studio.end();studio.coastGL=null;openBeach(studio);beachBadge(studio)}
     })
    }
    beachView(studio,studio.coastGL)
@@ -106,7 +107,7 @@ function showBeach(studio){
   eng.epoch++;eng.field=null;eng.jobs=[];eng.elapsed=0
   studio.tool='stir';studio.keyboard=[.39,.69];tab=0
  }
- studio.field=new BeachField(studio.values(),active().mat)
+ studio.field=new BeachField(studio.values(),active().mat,scene)
  studio.last=0;studio.elapsed=0
  // Wait briefly for the preferred renderer on a direct #beach launch.
  // Do not switch canvases under a gesture, a recording or a paused frame.
@@ -122,6 +123,7 @@ function leaveBeach(studio){
  disposeBeach(studio)
  studio.canvas.replaceWith(studio.lastCanvas)
  studio.canvas=studio.lastCanvas;studio.lastCanvas=null
+ studio.coastVariant=null
  if(studio.attachOnReturn){studio.events();studio.attachOnReturn=false}
  studio.waitForSea=0
  studio.last=0;studio.elapsed=TICK*.5;tab=0

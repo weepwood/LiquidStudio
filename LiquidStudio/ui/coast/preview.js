@@ -21,6 +21,27 @@ function coastPreview(canvas){
  return {canvas,name:'软件预览',reset(){heights.fill(0);vel.fill(0);light.fill(0)},draw(u,steps){
   for(const step of steps)advance(step)
   const w=canvas.width,h=canvas.height,c=live.field.camera(w/h)
+  if(u[31]>1){
+   const bg=ctx.createLinearGradient(0,0,0,h)
+   bg.addColorStop(0,'#071c13');bg.addColorStop(.56,'#123d29');bg.addColorStop(.57,'#0b3a30');bg.addColorStop(1,'#06251f')
+   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
+   ctx.fillStyle='rgba(142,193,116,.14)';ctx.fillRect(w*.43,0,w*.14,h*.58)
+   for(let i=0;i<24;i++){
+    const x=(i*83%w),y=(i*47%h)*.6
+    ctx.fillStyle='rgba(5,36,20,.55)';ctx.beginPath();ctx.ellipse(x,y,34+foam[i]*.12,18+foam[i]*.08,0,0,Math.PI*2);ctx.fill()
+   }
+   const cx=w*.505,base=h*.605
+   ctx.fillStyle='rgba(182,222,192,.35)';ctx.fillRect(cx-w*.035,h*.18,w*.07,base-h*.18)
+   ctx.fillStyle='rgba(231,249,235,.78)';ctx.fillRect(cx-w*.012,h*.20,w*.024,base-h*.20)
+   ctx.fillStyle='rgba(135,205,163,.26)';ctx.beginPath();ctx.ellipse(cx,base,w*.17,h*.055,0,0,Math.PI*2);ctx.fill()
+   for(let y=Math.floor(base);y<h;y+=4)for(let x=0;x<w;x+=4){
+    const wave=0.5+0.5*Math.sin(x*.045+y*.071+u[1]*2.3),edge=Math.exp(-(((x-cx)/(w*.23))**2))
+    const k=Math.min(light.length-1,Math.max(0,Math.floor((y-base)/h*n)*n+Math.floor(x/w*n)))
+    const glow=Math.min(.42,.08*wave+.28*edge+light[k]*.2)
+    ctx.fillStyle='rgba(30,157,118,'+glow+')';ctx.fillRect(x,y,4,4)
+   }
+   return
+  }
   const horizon=clamp(.5-Math.tan(c.pitch)/c.fov,0,.5)
   const bg=ctx.createLinearGradient(0,0,0,h)
   bg.addColorStop(0,'#0c1931');bg.addColorStop(horizon,'#81788e')

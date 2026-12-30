@@ -6,8 +6,13 @@ from pathlib import Path
 import re
 HERE = Path(__file__).resolve().parent
 FIELDS = 'grid pen brush bio lens sky look light'.split()
-SLOTS = ['wave','life','terrain','grit','stone','noiseMap','film','halo']
-INPUTS = {'advance': SLOTS[:3]+['tracer','noiseMap'], 'coast': SLOTS[:6], 'blur':['film'], 'finish':['film','halo']}
+SLOTS = ['wave','life','terrain','grit','stone','noiseMap','tracer','film','halo']
+INPUTS = {
+    'advance':['wave','life','terrain','tracer','noiseMap'],
+    'coast':['wave','life','terrain','grit','stone','noiseMap','tracer'],
+    'blur':['film'],
+    'finish':['film','halo']
+}
 
 def convert(source):
     ty = r'(float|vec[234]|int|bool|Pair)'

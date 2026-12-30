@@ -14,7 +14,7 @@ parser.add_argument('--out', type=Path, required=True)
 args = parser.parse_args()
 if args.out.exists():
     parser.error('输出文件已存在')
-thumbs = [base64.b64encode((here/'thumbs'/f'thumb{i}.jpg').read_bytes()).decode('ascii') for i in range(10)]
+thumbs = [base64.b64encode((here/'thumbs'/f'thumb{i}.jpg').read_bytes()).decode('ascii') for i in range(11)]
 thumbs.extend(base64.b64encode((here/'thumbs'/f'mode{i}.jpg').read_bytes()).decode('ascii') for i in range(4))
 ui = read('ui.js').replace('THUMBS', json.dumps(thumbs),1)
 ui = ui.replace('/*LIVE*/',live_source()+'\n'+read('live.js'))

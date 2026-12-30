@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="在十种场景中实时拨动水面、移动喷口，切换清水、蜂蜜、牛奶和植物油，用 WebGPU 观察三维粒子、飞沫、气泡、波纹和蓝眼泪海滩。">
+<meta name="description" content="在十一种场景中实时拨动水面、移动喷口，切换清水、蜂蜜、牛奶和植物油，用 WebGPU 观察三维粒子、飞沫、气泡、波纹、蓝眼泪海滩和雨林瀑布。">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2040%2040%22%3E%3Crect%20width=%2240%22%20height=%2240%22%20rx=%2210%22%20fill=%22%230c1012%22/%3E%3Cpath%20d=%22M3%2021C11%2025%2014%207%2023%207c6%200%2010%204%2012%208M4%2027c11%203%2013-14%2022-14%206%200%208%204%2011%208M8%2032c9%202%2014-13%2021-13%204%200%206%203%207%207M17%2034c6-1%2010-13%2016-7M5%2015c5-1%207-8%2013-10%22%20fill=%22none%22%20stroke=%22%2386ead7%22%20stroke-width=%222.4%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <title>液态影棚 · 三维流体实验室</title>
 <style>/*CSS*/</style></head>
@@ -11,7 +11,7 @@
 <div id="app">
 <header>
  <div class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 21C11 25 14 7 23 7c6 0 10 4 12 8M4 27c11 3 13-14 22-14 6 0 8 4 11 8M8 32c9 2 14-13 21-13 4 0 6 3 7 7M17 34c6-1 10-13 16-7M5 15c5-1 7-8 13-10"/></svg><div><h1>液态影棚</h1><small>LIQUID STUDIO</small></div></div>
- <div class="actions"><button class="icon" id="help" data-icon="help" title="使用说明"></button><button class="outline" id="save" data-icon="camera" title="保存当前画面"><span class="text">保存单帧</span></button><button id="capture" aria-label="录制交互" class="primary" title="录制画布上的实时交互"><i></i><span>录制交互</span></button></div>
+ <div class="actions"><button class="icon" id="help" data-icon="help" title="使用说明"></button><button class="outline" id="save" data-icon="camera" title="保存当前画面"><span class="text">保存单帧</span></button><button class="outline" id="replay" data-icon="repeat" title="录制或回放输入轨迹"><span class="text">录制轨迹</span></button><button id="capture" aria-label="录制交互" class="primary" title="录制画布上的实时交互"><i></i><span>录制交互</span></button></div>
 </header>
 <main>
 <section class="viewer" aria-label="实时流体画布">
@@ -48,7 +48,7 @@
 </aside>
 </main>
 <section class="rail">
- <div class="railbar"><div class="flex"><h2>场景预设</h2><small>10</small></div><div class="flex" id="keys"><kbd>1</kbd>–<kbd>9</kbd> 切换场景　<kbd>0</kbd> 蓝眼泪　<kbd>Space</kbd> 暂停</div></div>
+ <div class="railbar"><div class="flex"><h2>场景预设</h2><small>11</small></div><div class="flex" id="keys"><kbd>1</kbd>–<kbd>9</kbd> 切换场景　<kbd>0</kbd> 蓝眼泪　<kbd>雨林</kbd> 点击预设　<kbd>Space</kbd> 暂停</div></div>
  <div id="shots"></div>
 </section>
 </div>

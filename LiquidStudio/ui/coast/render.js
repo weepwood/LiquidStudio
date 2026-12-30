@@ -44,7 +44,7 @@ function coastGPU(canvas,rig,bed){
   bindings[key]=dev.createBindGroup({layout:pipelines[pass].getBindGroupLayout(0),entries})
  }
  for(let i=0;i<2;i++){
-  bind('coast','sea'+i,[views[i][0],views[i][1],terrain,...maps])
+  bind('coast','sea'+i,[views[i][0],views[i][1],terrain,...maps,views[i][2]])
   bind('sparks','dots'+i,[views[i][0],null,null,views[i][2],maps[2]])
   for(let j=0;j<12;j++)bind('advance','sim'+i+'-'+j,[views[i][0],views[i][1],terrain,views[i][2],maps[2]])
  }
@@ -80,7 +80,7 @@ function coastGPU(canvas,rig,bed){
    current^=1
   }
   pass(enc,'coast','sea'+current,[film],data)
-  if(data[28]*data[20]*data[15]>0){
+  if(data[28]*data[20]*data[15]>0&&data[31]<1.5){
    const key='dots'+current
    queue.writeBuffer(uniforms[key],0,data)
    const points=enc.beginRenderPass({colorAttachments:[{view:film,loadOp:'load',storeOp:'store'}]})
@@ -176,8 +176,8 @@ function coastGL(canvas,bed){
    pass('advance',grids[current^1],[...grids[current].tex.slice(0,2),map,grids[current].tex[2],sources[3]],step);current^=1
   }
   const state=grids[current].tex
-  pass('coast',scene,[state[0],state[1],...sources],data)
-  if(data[28]*data[20]*data[15]>0)pass('sparks',scene,[state[0],state[1],map,state[2],sources[3]],data)
+  pass('coast',scene,[state[0],state[1],...sources,state[2]],data)
+  if(data[28]*data[20]*data[15]>0&&data[31]<1.5)pass('sparks',scene,[state[0],state[1],map,state[2],sources[3]],data)
   pass('blur',low,scene.tex,data)
   pass('finish',null,[...scene.tex,...low.tex],data)
  }}

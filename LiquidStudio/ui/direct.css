@@ -14,6 +14,8 @@
 #capture i{width:11px;height:11px;background:currentColor;border-radius:50%;box-shadow:0 0 0 2px var(--accent),0 0 0 3px currentColor;margin-inline:3px}
 #capture.recording{background:#fdd4ce;color:#852d24}
 #capture.recording i{border-radius:1px;box-shadow:none}
+#replay.on{color:var(--accent);border-color:#7bdcca;background:#15322f}
+#replay.on .text{font-weight:600}
 #valve.on{color:var(--accent)}
 #valve:not(.on){position:relative;color:#efb088}
 #valve:not(.on):after{content:"";position:absolute;width:21px;height:1.5px;transform:rotate(45deg);background:currentColor}

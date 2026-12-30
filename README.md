@@ -1,14 +1,22 @@
 # 液态影棚 · LiquidStudio
 
-[**直达蓝眼泪海滩**](https://weepwood.github.io/LiquidStudio/#beach)　[打开实时实验室](https://weepwood.github.io/LiquidStudio/)　[操作与技术说明](LiquidStudio/README.md)　[入水模拟与实测](LiquidStudio/运动稳定性.md)
+[**直达蓝眼泪海滩**](https://weepwood.github.io/LiquidStudio/#beach)　[**直达雨林瀑布**](https://weepwood.github.io/LiquidStudio/#rainforest)　[打开实时实验室](https://weepwood.github.io/LiquidStudio/)　[操作与技术说明](LiquidStudio/README.md)　[入水模拟与实测](LiquidStudio/运动稳定性.md)
 
-在浏览器里移动喷口、拨动液面，观察水柱入水时的飞沫、气泡和涟漪。共十种场景。前九景可以切换清水、蜂蜜、牛奶和植物油，蓝眼泪海滩有独立的夜景与发光设置。模拟在设备上实时运行。
+在浏览器里移动喷口、拨动液面，观察水柱入水时的飞沫、气泡和涟漪。共十一种场景。前九景可以切换清水、蜂蜜、牛奶和植物油，蓝眼泪海滩有独立的夜景与发光设置。模拟在设备上实时运行。
 
 ## 蓝眼泪海滩
 
 [![拨动近岸浅水时，蓝光在礁石周围亮起](LiquidStudio/蓝眼泪海滩.jpg)](https://weepwood.github.io/LiquidStudio/#beach)
 
 按 **0** 进入海滩，在画面下半部沿礁石划一道弧，松开后看蓝色光点渐渐消退。按 **P** 查看发光分布，按 **M** 切换微澜、静湾、潮涌和浅滩。[查看操作与实现方案](LiquidStudio/蓝眼泪海滩.md)　[项目优化方向](LiquidStudio/优化方向.md)
+
+## 雨林瀑布
+
+[![雨林瀑布实时渲染](雨林瀑布-实时海报.jpg)](https://weepwood.github.io/LiquidStudio/#rainforest)
+
+新增场景参考你提供的热带雨林瀑布素材，实时生成深绿水潭、中央瀑布、雾化水汽、湿润岩壁和树冠间的体积光。可以拖动水潭、投放落滴，并切换晨雾、苔潭、暴雨和静池。
+
+[查看材质对比](雨林瀑布-材质对比.jpg)　[下载动态实渲](雨林瀑布-动态实渲.mp4)
 
 ## 试试水柱和水帘
 
@@ -24,7 +32,7 @@
 
 下载仓库并解压，双击根目录的 [水流质感实验室.html](水流质感实验室.html) 即可离线使用。页面已内嵌 WebAssembly、着色器、缩略图和环境纹理。
 
-海滩在 GPU 上独立求解浅水波和发光输运。前九景的 C++ FLIP/APIC 求解器通过 WebAssembly 在后台线程运行。WebGPU 负责细化粒子、更新入水区域的波面与二级粒子，并绘制液面。工程另附 macOS 上的 [C++ 与 Metal 离线渲染器](LiquidStudio/README.md#编译并输出)。预渲染视频和本机离线样片包不随仓库分发。
+海滩和雨林瀑布在 GPU 上独立求解浅水波。蓝眼泪使用分层发光输运，雨林瀑布使用实时瀑布、雾气和体积光分支。前九景的 C++ FLIP/APIC 求解器通过 WebAssembly 在后台线程运行。WebGPU 负责细化粒子、更新入水区域的波面与二级粒子，并绘制液面。工程另附 macOS 上的 [C++ 与 Metal 离线渲染器](LiquidStudio/README.md#编译并输出)。预渲染视频和本机离线样片包不随仓库分发。
 
 ## 开发与部署
 
@@ -36,6 +44,7 @@
 node LiquidStudio/tests/live.cjs
 node LiquidStudio/tests/motion.cjs
 node LiquidStudio/tests/shore.cjs
+node LiquidStudio/tests/replay_determinism.cjs
 mkdir -p _site
 rm -f _site/index.html
 python3 -B LiquidStudio/ui/build.py --out _site/index.html

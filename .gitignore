@@ -8,6 +8,8 @@
 !/水流质感实验室.html
 !/WebGPU九景实渲.jpg
 !/打开三维工作台.command
+!/雨林瀑布-实时海报.jpg
+!/雨林瀑布-材质对比.jpg
 
 .DS_Store
 .env*
@@ -15,6 +17,7 @@ __pycache__/
 *.pyc
 *.log
 *.mp4
+!/雨林瀑布-动态实渲.mp4
 *.webm
 *.mov
 *.zip

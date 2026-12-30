@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s)
 const images=THUMBS;
-const names=['透底浅溪','碎浪急滩','收束水柱','薄层水帘','柔光水带','暗场水带','蜂蜜盘绕','牛奶落滴','金油斜流','蓝眼泪'];
+const names=['透底浅溪','碎浪急滩','收束水柱','薄层水帘','柔光水带','暗场水带','蜂蜜盘绕','牛奶落滴','金油斜流','蓝眼泪海滩','雨林瀑布'];
 const types=['清水','蜂蜜','牛奶','植物油'];
 const icons={
  help:'<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5.2 2c-1 1.1-2.2 1.2-2.2 3m0 3v.1"/>',
@@ -15,11 +15,11 @@ const icons={
  reset:'<path d="M3 10a9 9 0 1 1 2.1 8M3 4v6h6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>'};
 function svg(key){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg>'}
 document.querySelectorAll('[data-icon]').forEach(el=>{el.insertAdjacentHTML('afterbegin',svg(el.dataset.icon));if(el.title)el.setAttribute('aria-label',el.title)})
-const original=i=>i<6||i===9?0:i-5
+const original=i=>i<6||i>=9?0:i-5
 const selected=names.map((_,i)=>original(i))
 const viewer=$('.viewer'),dlg=$('#dialog')
 const two=x=>String(x).padStart(2,'0'),active=()=>({mat:selected[scene]}),speed=()=>Number($('#speed').value)
-let scene=location.hash==="#beach"?9:2,tab=0,playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,kick
+let scene=location.hash==="#beach"?9:location.hash==="#rainforest"?10:2,tab=0,playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,kick
 const on=(el,ok)=>{el.classList.toggle('on',ok);el.setAttribute('aria-pressed',String(ok))};
 function toast(text){clearTimeout(kick);$('#toast').textContent=text;$('#toast').hidden=false;kick=setTimeout(()=>$('#toast').hidden=true,3750)}
 function dialog(title,html){$('#heading').textContent=title;$('#message').innerHTML=html;dlg.showModal()}
@@ -46,7 +46,7 @@ function dials(){
  }
  on($('#solveTab'),tab===2);on($('#fluidTab'),tab===1);on($('#lookTab'),!tab);
  document.querySelectorAll('.swatch').forEach((el,i)=>{
-  el.lastChild.textContent=scene===9?beachLooks[i]:types[i]
+  el.lastChild.textContent=scene===9?beachLooks[i]:scene===10?rainforestLooks[i]:types[i]
   on(el,i===active().mat)
  })
  live.hint()
@@ -63,11 +63,11 @@ names.forEach((name,i)=>{
  b.onclick=()=>select(i);$('#shots').append(b)
 })
 function select(i){
- if(scene!==i&&live.recorder&&(scene===9||i===9))live.stop()
+ if(scene!==i&&live.recorder&&(scene>=9||i>=9))live.stop()
  scene=i;live.show()
- if(location.protocol!=='file:'&&(location.hash==='#beach'||!location.hash))history.replaceState(null,'',location.pathname+location.search+(i===9?'#beach':''))
+ if(location.protocol!=='file:'){const hash=i===9?'#beach':i===10?'#rainforest':'';history.replaceState(null,'',location.pathname+location.search+hash)}
 }
-window.addEventListener('hashchange',()=>{if(location.hash==='#beach')select(9)})
+window.addEventListener('hashchange',()=>{if(location.hash==='#beach')select(9);else if(location.hash==='#rainforest')select(10)})
 function playStatus(){
  const btn=$('#play')
  btn.innerHTML=svg(playing?'pause':'play');btn.title=playing?'暂停模拟':'继续模拟';btn.setAttribute('aria-label',btn.title)

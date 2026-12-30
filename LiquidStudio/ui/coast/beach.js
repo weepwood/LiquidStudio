@@ -10,6 +10,13 @@ const reefs=[
  [4.72,-.048,6.36,.252,.438,.38,-.08],
  [-4.81,-.023,5.49,.28,.677,.39,.35]
 ]
+const rainforestLooks=['晨雾','苔潭','暴雨','静池']
+const rainforestRocks=[
+ [-4.72,-.06,2.8,.86,1.06,.42,.20],[-3.82,-.03,5.2,.72,.92,.38,-.36],
+ [4.65,-.05,2.7,.92,1.12,.46,-.22],[3.85,-.02,5.0,.68,.88,.37,.33],
+ [-2.15,-.08,7.18,.58,.74,.34,.12],[2.06,-.08,7.15,.62,.78,.34,-.18],
+ [-.82,-.11,8.1,.38,.66,.28,.44],[.92,-.1,8.0,.42,.67,.3,-.31]
+]
 const beachPreset=m=>({
  flow:[76,22,114,57][m],duration:[71,52,94,126][m],density:[105,64,127,150][m],
  power:[104,118,104,109][m],sense:[106,94,114,140][m],grain:[96,129,92,140][m],
@@ -17,41 +24,52 @@ const beachPreset=m=>({
  tint:[24,11,31,39][m],moon:[100,74,116,57][m],lamp:[100,78,136,82][m],
  gloss:100,focus:95,bloom:[95,103,118,78][m]
 })
+
+const rainforestPreset=m=>({
+ flow:[92,70,122,38][m],duration:[84,108,66,148][m],density:[86,112,142,64][m],
+ power:[92,108,126,72][m],sense:[108,96,132,84][m],grain:[78,105,126,62][m],
+ force:88,brush:106,drop:100,yaw:[0,4,-6,9][m],pitch:[26,22,29,34][m],scale:[104,110,98,116][m],
+ tint:[61,73,82,55][m],moon:[126,112,96,136][m],lamp:[108,132,144,82][m],
+ gloss:[74,88,104,64][m],focus:[112,128,138,94][m],bloom:[64,79,96,53][m]
+})
 function beachDials(tab){
+ const rain=scene===10
  const pct=v=>v+'%',deg=v=>v+'°',x=v=>(v/100).toFixed(2)+'×'
  return [
-  [['flow','涌浪强度',0,150,v=>v?pct(v):'平静'],['density','浮游生物密度',0,175,pct],
-   ['sense','扰动灵敏度',10,200,pct],['power','发光强度',0,185,pct],
-   ['duration','余辉半衰期',15,280,v=>(v/100).toFixed(2)+' 秒'],['grain','闪光颗粒',0,180,pct]],
-  [['force','拨动力度',10,150,pct],['brush','作用半径',35,230,x],['drop','落滴大小',40,180,x],
+  [['flow',rain?'瀑布流量':'涌浪强度',0,150,v=>v?pct(v):'平静'],['density',rain?'水潭浮游生物':'浮游生物密度',0,175,pct],
+   ['sense',rain?'水面响应':'扰动灵敏度',10,200,pct],['power',rain?'体积光强度':'发光强度',0,185,pct],
+   ['duration',rain?'雾气衰减':'余辉半衰期',15,280,v=>(v/100).toFixed(2)+' 秒'],['grain',rain?'水汽颗粒':'闪光颗粒',0,180,pct]],
+  [['force',rain?'拨水力度':'拨动力度',10,150,pct],['brush','作用半径',35,230,x],['drop',rain?'落滴大小':'落滴大小',40,180,x],
    ['yaw','水平角度',-53,53,deg],['pitch','俯视角度',5,65,deg],['scale','镜头缩放',75,190,x]],
-  [['moon','暮色亮度',35,155,pct],['lamp','远岸灯光',0,175,pct],['gloss','水面反射',0,165,pct],
-   ['focus','浅滩透光',15,180,pct],['tint','蓝光偏青',0,100,pct],['bloom','镜头光晕',0,185,pct]]
+  [['moon',rain?'林下亮度':'暮色亮度',35,155,pct],['lamp',rain?'天窗光束':'远岸灯光',0,175,pct],['gloss','水面反射',0,165,pct],
+   ['focus',rain?'水下透光':'浅滩透光',15,180,pct],['tint',rain?'苔藓偏绿':'蓝光偏青',0,100,pct],['bloom',rain?'雾化光晕':'镜头光晕',0,185,pct]]
  ][tab]
 }
-function coastBed(){
+function coastBed(rainforest=false){
  const map=new Uint8Array(coastN*coastN*4)
  for(let j=0,k=0;j<coastN;j++)for(let i=0;i<coastN;i++,k+=4){
   const x=(i+.5)*12/coastN-6,z=(j+.5)*12/coastN-1.5
   let dist=10
-  for(const [cx,,cz,,a,b,rot] of reefs){
+  const blocks=rainforest?rainforestRocks:reefs
+  for(const [cx,,cz,,a,b,rot] of blocks){
    const u=(x-cx)*cos(rot)+(z-cz)*sin(rot),v=(z-cz)*cos(rot)-(x-cx)*sin(rot)
    dist=min(dist,(sqrt(sqrt((u/a)**4+(v/b)**4))-.925)*b)
   }
-  const shoal=exp(-((z-1.96+.18*sin(x*2.6))**2)*4.5-(x-.1)**2*.99)
-  const depth=clamp(.34+.111*z+.046*sin(x*4.4+z*3)-.26*shoal,.21,1)*clamp((dist+.025)*20,0,1)
-  map[k]=255*depth;map[k+1]=255*exp(-max(dist,0)*7)
+  const shoal=rainforest?1:exp(-((z-1.96+.18*sin(x*2.6))**2)*4.5-(x-.1)**2*.99)
+  const base=rainforest?.46+.025*z+.04*sin(x*2.1+z*1.8):.34+.111*z
+  const depth=clamp(base+.046*sin(x*4.4+z*3)-.26*(rainforest?0:shoal),.21,1)*clamp((dist+.025)*20,0,1)
+  map[k]=255*depth;map[k+1]=255*exp(-max(dist,0)*(rainforest?3.8:7))
   map[k+2]=127+63*sin(x*5.7+z*1.32)+63*sin(z*4.7-x*2.54);map[k+3]=255*shoal
  }
  return map
 }
 class BeachField {
- constructor(p,m){
-  this.i=9;this.p=p;this.m=m;this.aim=[0,0];this.tick=0;this.time=0
+ constructor(p,m,i=9){
+  this.i=i;this.rainforest=i===10;this.p=p;this.m=m;this.aim=[0,0];this.tick=0;this.time=0
   this.actions=[];this.steps=[];this.target=null;this.stroke=null
   this.uniform=new Float32Array(coastBytes/4)
   this.reefData=[]
-  for(const [x,y,z,h,a,b,rot] of reefs)this.reefData.push(x,y,z,h,a,b,cos(rot),sin(rot))
+  for(const [x,y,z,h,a,b,rot] of (this.rainforest?rainforestRocks:reefs))this.reefData.push(x,y,z,h,a,b,cos(rot),sin(rot))
   this.uniform.set(this.reefData,32)
   this.solo=false;this.intro=true
   this.pool=Array.from({length:12},()=>new Float32Array(coastBytes/4))
@@ -93,7 +111,7 @@ class BeachField {
   u.set([1/coastN,this.time,1/canvas.width,1/canvas.height])
   u.set([p.flow*.01,p.sense*.01,Math.pow(.5,1/(.6*p.duration)),p.power*.01],12)
   u.set([c.yaw,c.pitch,c.fov,c.aspect,p.density*.01,p.moon*.01,p.lamp*.01,p.focus*.01],16)
-  u.set([1,p.tint*.01,c.height,0,p.grain*.01,p.bloom*.01,p.gloss*.01,Number(this.solo)],24)
+  u.set([1,p.tint*.01,c.height,0,p.grain*.01,p.bloom*.01,p.gloss*.01,Number(this.solo)+(this.rainforest?2:0)],24)
   return u
  }
  step(){

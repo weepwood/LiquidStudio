@@ -179,6 +179,7 @@ vec4 lagoon(vec3 ray,vec3 eye,float dist,float angle){
  float fall=shore(x);
  vec4 surf=wave(q)*fall;
  vec4 state=life(q)*fall;
+ vec4 micro=tracer(q)*fall;
  float delta=clamp(0.007+0.0014*dist,0.009,0.064);
  vec2 e=vec2(delta,0.0);
  vec2 tilt=vec2(seaHeight(x-e,t,dist)-seaHeight(x+e,t,dist),seaHeight(x-e.yx,t,dist)-seaHeight(x+e.yx,t,dist))*(0.5/delta);
@@ -220,10 +221,18 @@ vec4 lagoon(vec3 ray,vec3 eye,float dist,float angle){
  float energyHere=life(q+warp*0.009).x*fall;
  float d=U.sky.x;
  float lum=U.bio.w*min(1.7,d)*(0.68+0.32*smoothstep(0.85,2.25,dist))*(1.0-smoothstep(6.5,10.4,dist));
- float radiant=(0.73*energyHere+0.27*state.x)*lum;
+ // Three optical layers. Concentration is the slow field, excitation is the
+ // short flash carried by the tracer texture, and refractory is a local
+ // recovery mask that keeps repeated impacts from becoming a flat blue sheet.
+ float concentration=clamp(0.74*energyHere+0.26*state.x,0.0,1.0);
+ float excitation=clamp(micro.z,0.0,1.0);
+ float refractory=clamp(micro.w,0.0,1.0);
+ float baseRadiant=(0.73*concentration)*(1.0-0.22*refractory)*lum;
+ float flashRadiant=excitation*(1.0-0.35*refractory)*lum;
+ float radiant=baseRadiant+0.24*flashRadiant;
  float haze=spread*lum;
  float clump=smoothstep(0.15,0.87,0.75*fog+0.25*fine);
- float core=radiant*(0.025+clump*1.26)*(0.11+fine*1.43);
+ float core=baseRadiant*(0.025+clump*1.26)*(0.11+fine*1.43);
  float f1=dots(cell,54.0,clamp(1.0-0.4*d,0.1,0.97),33.0);
  float f2=dots(cell*1.07+vec2(113.22),95.0,clamp(1.0-0.72*d,0.02,0.97),22.0);
  float glint=(f1+f2*0.56)*0.65*U.light.x*(0.13+1.43*fine);
@@ -231,15 +240,89 @@ vec4 lagoon(vec3 ray,vec3 eye,float dist,float angle){
  vec3 cyan=mix(vec3(0.013,0.62,1.06),vec3(0.056,1.14,0.91),U.look.y);
  col+=blue*(haze*0.28+sqrt(haze)*0.327)*(0.05+1.41*pebble);
  col+=cyan*core*(0.23+0.86*pebble);
+ col+=vec3(0.018,0.72,1.2)*flashRadiant*(0.12+0.38*clump+0.22*fine);
  col+=vec3(0.55,0.74,0.86)*sq(max(0.0,core-0.43))*0.95;
- col+=vec3(0.79,1.56,2.32)*glint*min(1.8,3.4*radiant+1.41*haze);
- if(U.light.w>0.5){col=col*0.105+cyan*glint*min(2.5,7.0*radiant+haze)+blue*core*0.42;}
+ col+=vec3(0.79,1.56,2.32)*glint*min(1.8,3.4*baseRadiant+1.41*haze+0.7*flashRadiant);
+ if(U.light.w>0.5){col=col*0.105+cyan*glint*min(2.5,7.0*baseRadiant+haze+2.4*flashRadiant)+blue*core*0.42;}
+ // Six short extinction samples approximate blue light trapped below the
+ // surface. This is deliberately low cost and scales with local water depth.
+ vec2 volumeDir=normalize(refr.xz+vec2(0.0001));
+ float volume=0.0;
+ float transmission=1.0;
+ for(int si=0;si<6;si++){
+  float u=(float(si)+0.5)/6.0;
+  vec2 volumeQ=clamp(q+volumeDir*(u*depth*2.2),vec2(0.002),vec2(0.998));
+  float density=life(volumeQ).x;
+  volume+=density*(1.0-u)*transmission;
+  transmission*=0.78;
+ }
+ volume*=fall*U.bio.w*(0.34+0.66*clarity);
+ col+=vec3(0.012,0.19,0.48)*volume*(0.036+0.11*pebble);
  col+=vec3(0.04,0.091,0.15)*smoothstep(0.06,0.34,length(tilt))*fall;
  vec4 rock=rocks(eye,ray,min(15.3,dist+h*weight*0.65/ray.y),false);
  if(rock.w<min(15.3,dist+h*weight*0.65/ray.y)){return vec4(rock.rgb,0.0);}
  return vec4(mix(col,vec3(0.18,0.227,0.323)*U.sky.y,0.62*far),1.0);
 }
+float leafNoise(vec2 p){
+ vec2 g=p*12.0;
+ vec4 r=noiseMap((floor(g)+vec2(0.5))/256.0);
+ vec2 d=fract(g)-vec2(0.5)+0.20*(r.xy-vec2(0.5));
+ return exp(-dot(d,d)*11.0)*smoothstep(0.50,0.94,r.b);
+}
+vec4 rainforestScene(vec2 uv){
+ float t=U.grid.y;
+ float horizon=0.595;
+ float n=cloud(uv*vec2(4.2,3.2)+vec2(t*0.025,0.0));
+ vec3 col=mix(vec3(0.012,0.034,0.026),vec3(0.085,0.17,0.108),smoothstep(0.0,0.78,1.0-uv.y));
+ float canopy=1.0-smoothstep(0.34,0.73,uv.y);
+ float leaves=smoothstep(0.42,0.72,n)*canopy;
+ col=mix(col,vec3(0.006,0.035,0.019),leaves);
+ float shafts=exp(-pow(abs((uv.x-0.53-0.08*(uv.y-0.2))/0.12),2.0))*smoothstep(0.16,0.62,1.0-uv.y);
+ shafts*=0.30+0.70*n;
+ col+=vec3(0.09,0.16,0.09)*shafts*U.sky.y;
+ float pool=smoothstep(horizon-0.018,horizon+0.035,uv.y);
+ vec2 q=clamp(vec2(0.50+(uv.x-0.5)*0.74,0.50+(uv.y-horizon)*1.24),vec2(0.002),vec2(0.998));
+ vec4 sw=wave(q);
+ vec4 bio=life(q);
+ vec4 micro=tracer(q);
+ float ripple=0.5+0.5*sin(28.0*uv.x+14.0*uv.y+t*2.4+sw.z*18.0);
+ float waterNoise=0.65*n+0.35*value(uv*vec2(17.0,23.0)+vec2(t*0.19,-t*0.11));
+ vec3 water=mix(vec3(0.018,0.095,0.070),vec3(0.045,0.24,0.16),0.35+0.45*waterNoise);
+ water+=vec3(0.10,0.24,0.12)*pow(max(0.0,ripple),12.0)*(.12+0.48*U.light.z);
+ float glow=clamp(bio.x+0.32*micro.z,0.0,1.0);
+ water+=vec3(0.015,0.26,0.22)*glow*(0.14+0.54*U.bio.w);
+ col=mix(col,water,pool);
+ float fallX=abs(uv.x-0.505-0.018*sin(uv.y*18.0+t*1.4));
+ float fallWidth=0.072+0.024*cloud(vec2(uv.y*7.0,t*0.1));
+ float stream=exp(-pow(abs(fallX/fallWidth),2.0))*smoothstep(0.20,0.27,uv.y)*(1.0-smoothstep(0.565,0.626,uv.y));
+ float strands=exp(-pow(abs(uv.x-0.505-0.009*sin(uv.y*42.0+t*2.3))/0.008,2.0))*stream;
+ float spray=exp(-pow(abs((uv.y-0.60)/0.052),2.0))*exp(-pow(abs((uv.x-0.505)/0.18),2.0));
+ float turbulence=0.62+0.38*value(vec2(uv.y*24.0+t*0.3,uv.x*15.0));
+ stream*=turbulence;
+ col+=vec3(0.61,0.72,0.66)*stream*(0.26+0.20*n);
+ col+=vec3(0.91,0.95,0.91)*strands*(0.19+0.25*U.light.z);
+ col+=vec3(0.18,0.38,0.28)*spray*(0.20+0.20*n);
+ float reflection=exp(-pow(abs((uv.x-0.505)/0.18),2.0))*smoothstep(horizon+0.01,0.72,uv.y);
+ reflection*=0.46+0.54*sin(uv.y*58.0-t*3.2+waterNoise*4.0)*sin(uv.y*19.0+t);
+ col+=vec3(0.05,0.22,0.16)*max(0.0,reflection)*pool;
+ float bank=pow(max(0.0,abs(uv.x-0.5)*2.0),0.72)*smoothstep(0.43,0.72,uv.y);
+ float rock=exp(-pow(abs((abs(uv.x-0.5)-0.39)/0.14),2.0))*smoothstep(0.49,0.82,uv.y);
+ float cliff= smoothstep(0.27,0.48,abs(uv.x-0.5))*smoothstep(0.38,0.67,uv.y);
+ float boulderL=exp(-pow(abs((uv.x-0.33)/0.12),2.0)-pow(abs((uv.y-0.625)/0.052),2.0));
+ float boulderR=exp(-pow(abs((uv.x-0.68)/0.14),2.0)-pow(abs((uv.y-0.62)/0.050),2.0));
+ col=mix(col,vec3(0.035,0.085,0.052),cliff*0.56);
+ col+=vec3(0.03,0.085,0.045)*(boulderL+boulderR);
+ col=mix(col,vec3(0.012,0.035,0.024),rock*0.83);
+ float moss=leafNoise(vec2(uv.x*1.4,uv.y*1.2)+vec2(3.0,5.0));
+ float leftFoliage=moss*smoothstep(0.58,0.08,uv.x);
+ float rightFoliage=moss*smoothstep(0.42,0.92,uv.x);
+ col+=vec3(0.018,0.10,0.045)*(leftFoliage+rightFoliage)*(0.45+0.55*canopy);
+ col+=vec3(0.035,0.16,0.074)*moss*bank*0.64;
+ float vignette=1.0-0.25*dot(uv-vec2(0.5),uv-vec2(0.5));
+ return vec4(col*vignette,1.0);
+}
 vec4 coast(vec2 uv){
+ if(U.light.w>1.0){return rainforestScene(uv);}
  float pitch=U.lens.y;
  float yaw=U.lens.x;
  vec2 dir=vec2(sin(yaw),cos(yaw));

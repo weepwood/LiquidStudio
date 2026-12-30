@@ -28,8 +28,14 @@ Pair advance(vec2 q) {
  // Wind wave group incident on the shallow gravel bar. The bar, a local
  // change in depth, focuses the stress. No scripted pointer path.
  float phase=1.51*(w.y-2.05)+time*1.43-1.06-0.67*w.x+0.14*edge;
+ float phaseCross=1.13*(w.y-1.42)+time*1.08+0.51*w.x+0.37*edge;
+ float phaseSide=1.87*(w.y-2.72)+time*1.72-0.82*w.x-0.19*edge;
  float crest=exp(-17.0*(1.0-cos(phase)));
- float roller=sea*t.a*crest*(0.55+0.27*edge+0.18*sin(11.0*w.x-4.0*time));
+ float crestCross=exp(-22.0*(1.0-cos(phaseCross)));
+ float crestSide=exp(-26.0*(1.0-cos(phaseSide)));
+ float group=0.62*crest+0.25*crestCross+0.13*crestSide;
+ float shoaling=smoothstep(0.25,0.72,t.r)*(1.0-smoothstep(0.86,1.0,t.r));
+ float roller=sea*t.a*group*(0.55+0.27*edge+0.18*sin(11.0*w.x-4.0*time))*(0.72+0.62*shoaling);
  float accel=roller*(1.1-t.r);
  vec2 inlet=vec2(0.021,-0.061)*accel+vec2(0.002*edge,-0.02*swell)*amp*exp(-abs(w.y-6.5)*2.0);
  vec4 grad=vec4(r.x,n.x,a.x,a.x)-vec4(a.x,a.x,l.x,s.x);
