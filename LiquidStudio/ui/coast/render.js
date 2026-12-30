@@ -48,17 +48,25 @@ function coastGPU(canvas,rig,bed){
   bind('sparks','dots'+i,[views[i][0],null,null,views[i][2],maps[2]])
   for(let j=0;j<12;j++)bind('advance','sim'+i+'-'+j,[views[i][0],views[i][1],terrain,views[i][2],maps[2]])
  }
- let scene,low,film,halo,current=0
+ let scene,low,film,halo,current=0,disposed=false
  const pass=(enc,label,key,dest,data)=>{
   queue.writeBuffer(uniforms[key],0,data)
   const rp=enc.beginRenderPass({colorAttachments:dest.map(view=>({view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}))})
   rp.setPipeline(pipelines[label]);rp.setBindGroup(0,bindings[key]);rp.draw(3);rp.end()
  }
- return {canvas,name:'WebGPU',get state(){return pair[current]},reset(){
+ return {canvas,name:'WebGPU',get state(){return pair[current]},destroy(){
+  if(disposed)return
+  disposed=true
+  scene?.destroy();low?.destroy();map.destroy()
+  for(const set of pair)for(const texture of set)texture.destroy()
+  for(const buffer of Object.values(uniforms))buffer.destroy()
+ },reset(){
+  if(disposed)return
   const enc=dev.createCommandEncoder()
   for(const pair of views)enc.beginRenderPass({colorAttachments:pair.map(view=>({view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}))}).end()
   queue.submit([enc.finish()]);current=0
  },draw(data,steps){
+  if(disposed)return
   const w=canvas.width,h=canvas.height
   if(!scene||scene.width!==w||scene.height!==h){
    scene?.destroy();low?.destroy()
@@ -135,7 +143,7 @@ function coastGL(canvas,bed){
   return {w,h,tex,fbo,free(){gl.deleteFramebuffer(fbo);for(const t of tex)gl.deleteTexture(t)}}
  }
  const grids=[target(coastN,coastN,3),target(coastN,coastN,3)]
- let scene,low,current=0
+ let scene,low,current=0,disposed=false
  function pass(label,out,inputs,data){
   gl.bindFramebuffer(gl.FRAMEBUFFER,out?.fbo||null);gl.viewport(0,0,out?.w||canvas.width,out?.h||canvas.height)
   gl.useProgram(prog[label]);gl.bufferSubData(gl.UNIFORM_BUFFER,0,data)
@@ -145,10 +153,20 @@ function coastGL(canvas,bed){
    gl.drawArraysInstanced(gl.TRIANGLES,0,3,coastN*coastN);gl.disable(gl.BLEND)
   }else gl.drawArrays(gl.TRIANGLES,0,3)
  }
- return {canvas,name:'WebGL 2',reset(){
+ return {canvas,name:'WebGL 2',destroy(){
+  if(disposed)return
+  disposed=true
+  scene?.free();low?.free()
+  for(const texture of sources)gl.deleteTexture(texture)
+  for(const {fbo,tex} of grids){gl.deleteFramebuffer(fbo);for(const texture of tex)gl.deleteTexture(texture)}
+  for(const program of Object.values(prog))gl.deleteProgram(program)
+  gl.deleteBuffer(buffer)
+ },reset(){
+  if(disposed)return
   for(const {fbo} of grids){gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
   current=0
  },draw(data,steps){
+  if(disposed)return
   const w=canvas.width,h=canvas.height
   if(!scene||scene.w!==w||scene.h!==h){
    scene?.free();low?.free()

@@ -1,4 +1,11 @@
 const beachLooks=['微澜','静湾','潮涌','浅滩']
+function disposeBeach(studio){
+ for(const key of ['coastGPU','coastGL','coastPreview']){
+  studio[key]?.destroy?.()
+  studio[key]=null
+ }
+ studio.beachRenderer=null
+}
 function beachBadge(studio){
  const b=$('#quality'),f=studio.field
  if(!f||f.i!==9)return
@@ -76,7 +83,7 @@ function openBeach(studio){
     canvas.addEventListener('webglcontextlost',e=>{
      e.preventDefault()
      studio.coastGL=null
-     if(scene===9&&studio.canvas===canvas){studio.stop();studio.end();openBeach(studio);beachBadge(studio)}
+     if(scene===9&&studio.canvas===canvas){studio.stop();studio.end();studio.coastGL=null;openBeach(studio);beachBadge(studio)}
     })
    }
    beachView(studio,studio.coastGL)
@@ -112,10 +119,11 @@ function showBeach(studio){
  studio.render()
 }
 function leaveBeach(studio){
+ disposeBeach(studio)
  studio.canvas.replaceWith(studio.lastCanvas)
  studio.canvas=studio.lastCanvas;studio.lastCanvas=null
  if(studio.attachOnReturn){studio.events();studio.attachOnReturn=false}
- studio.beachRenderer=null;studio.waitForSea=0
+ studio.waitForSea=0
  studio.last=0;studio.elapsed=TICK*.5;tab=0
  beachUI(false)
 }

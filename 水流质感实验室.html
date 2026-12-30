@@ -322,17 +322,25 @@ function coastGPU(canvas,rig,bed){
   bind('sparks','dots'+i,[views[i][0],null,null,views[i][2],maps[2]])
   for(let j=0;j<12;j++)bind('advance','sim'+i+'-'+j,[views[i][0],views[i][1],terrain,views[i][2],maps[2]])
  }
- let scene,low,film,halo,current=0
+ let scene,low,film,halo,current=0,disposed=false
  const pass=(enc,label,key,dest,data)=>{
   queue.writeBuffer(uniforms[key],0,data)
   const rp=enc.beginRenderPass({colorAttachments:dest.map(view=>({view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}))})
   rp.setPipeline(pipelines[label]);rp.setBindGroup(0,bindings[key]);rp.draw(3);rp.end()
  }
- return {canvas,name:'WebGPU',get state(){return pair[current]},reset(){
+ return {canvas,name:'WebGPU',get state(){return pair[current]},destroy(){
+  if(disposed)return
+  disposed=true
+  scene?.destroy();low?.destroy();map.destroy()
+  for(const set of pair)for(const texture of set)texture.destroy()
+  for(const buffer of Object.values(uniforms))buffer.destroy()
+ },reset(){
+  if(disposed)return
   const enc=dev.createCommandEncoder()
   for(const pair of views)enc.beginRenderPass({colorAttachments:pair.map(view=>({view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}))}).end()
   queue.submit([enc.finish()]);current=0
  },draw(data,steps){
+  if(disposed)return
   const w=canvas.width,h=canvas.height
   if(!scene||scene.width!==w||scene.height!==h){
    scene?.destroy();low?.destroy()
@@ -409,7 +417,7 @@ function coastGL(canvas,bed){
   return {w,h,tex,fbo,free(){gl.deleteFramebuffer(fbo);for(const t of tex)gl.deleteTexture(t)}}
  }
  const grids=[target(coastN,coastN,3),target(coastN,coastN,3)]
- let scene,low,current=0
+ let scene,low,current=0,disposed=false
  function pass(label,out,inputs,data){
   gl.bindFramebuffer(gl.FRAMEBUFFER,out?.fbo||null);gl.viewport(0,0,out?.w||canvas.width,out?.h||canvas.height)
   gl.useProgram(prog[label]);gl.bufferSubData(gl.UNIFORM_BUFFER,0,data)
@@ -419,10 +427,20 @@ function coastGL(canvas,bed){
    gl.drawArraysInstanced(gl.TRIANGLES,0,3,coastN*coastN);gl.disable(gl.BLEND)
   }else gl.drawArrays(gl.TRIANGLES,0,3)
  }
- return {canvas,name:'WebGL 2',reset(){
+ return {canvas,name:'WebGL 2',destroy(){
+  if(disposed)return
+  disposed=true
+  scene?.free();low?.free()
+  for(const texture of sources)gl.deleteTexture(texture)
+  for(const {fbo,tex} of grids){gl.deleteFramebuffer(fbo);for(const texture of tex)gl.deleteTexture(texture)}
+  for(const program of Object.values(prog))gl.deleteProgram(program)
+  gl.deleteBuffer(buffer)
+ },reset(){
+  if(disposed)return
   for(const {fbo} of grids){gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
   current=0
  },draw(data,steps){
+  if(disposed)return
   const w=canvas.width,h=canvas.height
   if(!scene||scene.w!==w||scene.h!==h){
    scene?.free();low?.free()
@@ -591,6 +609,13 @@ class BeachField {
 }
 
 const beachLooks=['微澜','静湾','潮涌','浅滩']
+function disposeBeach(studio){
+ for(const key of ['coastGPU','coastGL','coastPreview']){
+  studio[key]?.destroy?.()
+  studio[key]=null
+ }
+ studio.beachRenderer=null
+}
 function beachBadge(studio){
  const b=$('#quality'),f=studio.field
  if(!f||f.i!==9)return
@@ -668,7 +693,7 @@ function openBeach(studio){
     canvas.addEventListener('webglcontextlost',e=>{
      e.preventDefault()
      studio.coastGL=null
-     if(scene===9&&studio.canvas===canvas){studio.stop();studio.end();openBeach(studio);beachBadge(studio)}
+     if(scene===9&&studio.canvas===canvas){studio.stop();studio.end();studio.coastGL=null;openBeach(studio);beachBadge(studio)}
     })
    }
    beachView(studio,studio.coastGL)
@@ -704,10 +729,11 @@ function showBeach(studio){
  studio.render()
 }
 function leaveBeach(studio){
+ disposeBeach(studio)
  studio.canvas.replaceWith(studio.lastCanvas)
  studio.canvas=studio.lastCanvas;studio.lastCanvas=null
  if(studio.attachOnReturn){studio.events();studio.attachOnReturn=false}
- studio.beachRenderer=null;studio.waitForSea=0
+ studio.waitForSea=0
  studio.last=0;studio.elapsed=TICK*.5;tab=0
  beachUI(false)
 }
@@ -956,6 +982,10 @@ function livePreset(i,m){
 class FlowField {
  constructor(i,m,params){
   this.i=i;this.m=m;this.p=params
+  // Keep procedural secondary motion reproducible per scene and material.
+  // A global Math.random stream made revisiting a preset change its look and
+  // made pointer replays impossible to compare frame by frame.
+  this.randomState=(Math.imul(i+1,0x9e3779b9)^Math.imul(m+1,0x85ebca6b)^0x243f6a88)>>>0
   this.river=i<2;this.band=i===4||i===5
   this.h=new Float32Array(GRID*GRID)
   this.v=new Float32Array(GRID*GRID)
@@ -975,6 +1005,10 @@ class FlowField {
   this.resetHistory()
   for(let j=0;j<85;j++)this.step()
   if(i===7){this.nextDrop=this.clock+1.54;if(params.flow)this.fall(0,0,.184*params.wide*.01)}
+ }
+ random(){
+  this.randomState=(Math.imul(this.randomState,1664525)+1013904223)>>>0
+  return this.randomState/4294967296
  }
  clear(){
   this.head.fill(0);this.headVelocity.fill(0);this.load.fill(0);this.v.fill(0);this.foam.fill(0);this.h.fill(0);this.spray.length=0;this.crowns.length=0;this.turns.length=0
@@ -1106,7 +1140,7 @@ class FlowField {
     if(r2>7||this.block[n])continue
     const w=exp(-r2)
     this.v[n]+=strength*(r2-1)*w
-    this.foam[n]=min(1,this.foam[n]+bubbles*w*(.42+.58*Math.random()))
+    this.foam[n]=min(1,this.foam[n]+bubbles*w*(.42+.58*this.random()))
    }
  }
  height(x,z){
@@ -1117,10 +1151,10 @@ class FlowField {
   if(this.jetSolve)return
   const viscosity=this.p.mu*.01
   for(let j=0;j<n&&this.spray.length<500;j++){
-   let a=Math.random()*TAU,r=.08+Math.random()*.17,v=(.15+1.3*Math.random())*energy
+   let a=this.random()*TAU,r=.08+this.random()*.17,v=(.15+1.3*this.random())*energy
    this.spray.push({x:x+r*cos(a),y:max(.032,this.height(x,z)+.04)+above,z:z+r*sin(a),
-    vx:v*cos(a),vy:(.45+Math.random()*1.93)*(1-.53*viscosity)*energy,vz:v*sin(a),
-    r:(.007+Math.random()**3*.026)*min(1.5,energy),age:0})
+    vx:v*cos(a),vy:(.45+this.random()*1.93)*(1-.53*viscosity)*energy,vz:v*sin(a),
+    r:(.007+this.random()**3*.026)*min(1.5,energy),age:0})
   }
  }
  fall(x,z,r){
@@ -1169,7 +1203,7 @@ class FlowField {
     for(const side of [-1,1]){
      this.splash(x+side*r*.95-.14*r,z+.52*r,.46*r,eddy*(.4+.6*sin(a*1.48+side*2.1)),p.mist*(i===1?.0017:.00051)*rate)
     }
-    if(i===1&&Math.random()<rate*.18*p.mist*.02)this.sprayAt(x,z+r,1,.57)
+    if(i===1&&this.random()<rate*.18*p.mist*.02)this.sprayAt(x,z+r,1,.57)
    }
   }else if(this.band){
    if(this.target){
@@ -1197,8 +1231,8 @@ class FlowField {
      this.splash(x+(sheet?r*sin(a):cos(a)*b),z+sin(a)*(sheet?.099:b),.091,
       .0085*sin(t*(9.2+j)+j*1.9)*q*v,p.mist*.00065*v)
     }
-    if(p.mist&&Math.random()<(.09+p.mist*.008)*v)
-     this.sprayAt(x+(Math.random()-.5)*(sheet?1.89*r:.19),z,1+Math.floor(p.mist*.036),.62+.63*q)
+    if(p.mist&&this.random()<(.09+p.mist*.008)*v)
+     this.sprayAt(x+(this.random()-.5)*(sheet?1.89*r:.19),z,1+Math.floor(p.mist*.036),.62+.63*q)
    }
   }
   // Integrate gestures once per fixed physics step, independently of mouse
@@ -2186,7 +2220,7 @@ class LiveStudio {
  }
  restoreGraphics(){
   if(scene===9){
-   this.end();this.stop();this.pendingRig=null;this.coastGPU=null;this.loadingGPU=false
+   this.end();this.stop();this.pendingRig=null;disposeBeach(this);this.loadingGPU=false
    if(this.rig){
     this.lastCanvas=this.fallbackState.canvas;this.draw=this.fallbackState.draw
     this.gpu=this.fallbackState.gpu;this.rig=null

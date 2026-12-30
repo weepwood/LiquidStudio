@@ -136,7 +136,7 @@ class LiveStudio {
  }
  restoreGraphics(){
   if(scene===9){
-   this.end();this.stop();this.pendingRig=null;this.coastGPU=null;this.loadingGPU=false
+   this.end();this.stop();this.pendingRig=null;disposeBeach(this);this.loadingGPU=false
    if(this.rig){
     this.lastCanvas=this.fallbackState.canvas;this.draw=this.fallbackState.draw
     this.gpu=this.fallbackState.gpu;this.rig=null

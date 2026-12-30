@@ -13,6 +13,10 @@ function livePreset(i,m){
 class FlowField {
  constructor(i,m,params){
   this.i=i;this.m=m;this.p=params
+  // Keep procedural secondary motion reproducible per scene and material.
+  // A global Math.random stream made revisiting a preset change its look and
+  // made pointer replays impossible to compare frame by frame.
+  this.randomState=(Math.imul(i+1,0x9e3779b9)^Math.imul(m+1,0x85ebca6b)^0x243f6a88)>>>0
   this.river=i<2;this.band=i===4||i===5
   this.h=new Float32Array(GRID*GRID)
   this.v=new Float32Array(GRID*GRID)
@@ -32,6 +36,10 @@ class FlowField {
   this.resetHistory()
   for(let j=0;j<85;j++)this.step()
   if(i===7){this.nextDrop=this.clock+1.54;if(params.flow)this.fall(0,0,.184*params.wide*.01)}
+ }
+ random(){
+  this.randomState=(Math.imul(this.randomState,1664525)+1013904223)>>>0
+  return this.randomState/4294967296
  }
  clear(){
   this.head.fill(0);this.headVelocity.fill(0);this.load.fill(0);this.v.fill(0);this.foam.fill(0);this.h.fill(0);this.spray.length=0;this.crowns.length=0;this.turns.length=0
@@ -163,7 +171,7 @@ class FlowField {
     if(r2>7||this.block[n])continue
     const w=exp(-r2)
     this.v[n]+=strength*(r2-1)*w
-    this.foam[n]=min(1,this.foam[n]+bubbles*w*(.42+.58*Math.random()))
+    this.foam[n]=min(1,this.foam[n]+bubbles*w*(.42+.58*this.random()))
    }
  }
  height(x,z){
@@ -174,10 +182,10 @@ class FlowField {
   if(this.jetSolve)return
   const viscosity=this.p.mu*.01
   for(let j=0;j<n&&this.spray.length<500;j++){
-   let a=Math.random()*TAU,r=.08+Math.random()*.17,v=(.15+1.3*Math.random())*energy
+   let a=this.random()*TAU,r=.08+this.random()*.17,v=(.15+1.3*this.random())*energy
    this.spray.push({x:x+r*cos(a),y:max(.032,this.height(x,z)+.04)+above,z:z+r*sin(a),
-    vx:v*cos(a),vy:(.45+Math.random()*1.93)*(1-.53*viscosity)*energy,vz:v*sin(a),
-    r:(.007+Math.random()**3*.026)*min(1.5,energy),age:0})
+    vx:v*cos(a),vy:(.45+this.random()*1.93)*(1-.53*viscosity)*energy,vz:v*sin(a),
+    r:(.007+this.random()**3*.026)*min(1.5,energy),age:0})
   }
  }
  fall(x,z,r){
@@ -226,7 +234,7 @@ class FlowField {
     for(const side of [-1,1]){
      this.splash(x+side*r*.95-.14*r,z+.52*r,.46*r,eddy*(.4+.6*sin(a*1.48+side*2.1)),p.mist*(i===1?.0017:.00051)*rate)
     }
-    if(i===1&&Math.random()<rate*.18*p.mist*.02)this.sprayAt(x,z+r,1,.57)
+    if(i===1&&this.random()<rate*.18*p.mist*.02)this.sprayAt(x,z+r,1,.57)
    }
   }else if(this.band){
    if(this.target){
@@ -254,8 +262,8 @@ class FlowField {
      this.splash(x+(sheet?r*sin(a):cos(a)*b),z+sin(a)*(sheet?.099:b),.091,
       .0085*sin(t*(9.2+j)+j*1.9)*q*v,p.mist*.00065*v)
     }
-    if(p.mist&&Math.random()<(.09+p.mist*.008)*v)
-     this.sprayAt(x+(Math.random()-.5)*(sheet?1.89*r:.19),z,1+Math.floor(p.mist*.036),.62+.63*q)
+    if(p.mist&&this.random()<(.09+p.mist*.008)*v)
+     this.sprayAt(x+(this.random()-.5)*(sheet?1.89*r:.19),z,1+Math.floor(p.mist*.036),.62+.63*q)
    }
   }
   // Integrate gestures once per fixed physics step, independently of mouse

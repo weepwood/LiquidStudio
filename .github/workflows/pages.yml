@@ -25,6 +25,7 @@ jobs:
           node LiquidStudio/tests/live.cjs
           node LiquidStudio/tests/motion.cjs
           node LiquidStudio/tests/shore.cjs
+          node LiquidStudio/tests/replay_determinism.cjs
       - name: Build and verify the standalone page
         run: |
           mkdir _site
