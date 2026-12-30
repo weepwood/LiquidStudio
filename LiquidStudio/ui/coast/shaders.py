@@ -9,7 +9,7 @@ FIELDS = 'grid pen brush bio lens sky look light'.split()
 SLOTS = ['wave','life','terrain','grit','stone','noiseMap','tracer','film','halo']
 INPUTS = {
     'advance':['wave','life','terrain','tracer','noiseMap'],
-    'coast':['wave','life','terrain','grit','stone','noiseMap','tracer'],
+    'coast':['wave','life','terrain','grit','stone','noiseMap','tracer','rainforestMap'],
     'blur':['film'],
     'finish':['film','halo']
 }

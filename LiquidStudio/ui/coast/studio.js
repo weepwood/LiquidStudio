@@ -108,6 +108,7 @@ function showBeach(studio){
   studio.tool='stir';studio.keyboard=[.39,.69];tab=0
  }
  studio.field=new BeachField(studio.values(),active().mat,scene)
+ studio.resolution=scene===10?0.90:1
  studio.last=0;studio.elapsed=0
  // Wait briefly for the preferred renderer on a direct #beach launch.
  // Do not switch canvases under a gesture, a recording or a paused frame.

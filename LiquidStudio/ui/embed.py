@@ -10,7 +10,7 @@ def live_source():
     payload='\n'.join((HERE/f).read_text(encoding='utf8') for f in files)
     payload=payload.replace('/*COAST*/{}',json.dumps(programs()))
     shaders={k:(HERE/('liquid.'+k)).read_text(encoding='utf8') for k in ['vert','frag']}
-    names=['studio_small_03.rgb','monbachtal_riverbank.rgb','dry_river_pebblesDiffuse.rgba','mossy_rockDiffuse.rgba']
+    names=['studio_small_03.rgb','monbachtal_riverbank.rgb','dry_river_pebblesDiffuse.rgba','mossy_rockDiffuse.rgba','rainforest_atlas.rgba']
     tex=[base64.b64encode((HERE.parent/'assets'/file).read_bytes()).decode('ascii') for file in names]
     core=base64.b64encode((HERE/'flip.wasm').read_bytes()).decode('ascii')
     payload=payload.replace("/*WASM_SOURCE*/''",json.dumps(core)).replace("/*SOLVER_WORKER*/''",json.dumps((HERE/'worker.js').read_text()))
