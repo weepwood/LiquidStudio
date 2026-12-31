@@ -5,7 +5,7 @@ vec4 rainforestSpark(vec2 q){
  vec4 seed=noiseMap(q*1.5);
  float t=U.grid.y;
  float density=clamp(U.bio.w*(0.56+0.44*U.light.x),0.0,1.0);
- float gate=smoothstep(0.94,0.999,seed.w+0.10*seed.z)*density*0.24;
+ float gate=smoothstep(0.975,0.999,seed.w+0.08*seed.z)*density*0.18;
  if(gate<0.012||U.lens.y>1.12){return vec4(-4.0,-4.0,0.0,0.0);}
  float impulse=clamp(0.32+0.44*U.bio.x+0.24*U.bio.y+2.1*length(a.xy),0.0,1.0);
  float phase=fract(t*(0.44+0.24*seed.x)+q.y*0.71+seed.y);
@@ -19,7 +19,7 @@ vec4 rainforestSpark(vec2 q){
   float wobble=0.010*sin(phase*17.0+t*2.2+seed.x*8.0)+0.006*a.x;
   p=vec2(0.455+wobble+(seed.x-0.5)*width,y+0.004*a.y);
   radius=0.68+1.72*(1.0-phase)+0.62*seed.y;
-  amount=gate*0.12*(0.34+0.66*(1.0-phase));
+  amount=gate*0.08*(0.34+0.66*(1.0-phase));
  }else if(kind<0.88){
   float s=fract(t*(0.31+0.19*seed.x)+seed.y*1.37+q.x*0.21);
   float side=1.0;
@@ -27,13 +27,13 @@ vec4 rainforestSpark(vec2 q){
   float reach=(0.018+0.145*s*s)*(0.72+0.56*seed.y);
   p=vec2(0.455+side*reach+0.012*a.x,0.588+0.105*s+0.028*a.y);
   radius=0.78+2.05*(1.0-s)+0.72*seed.w;
-  amount=gate*0.20*impulse*(0.28+0.72*(1.0-s));
+  amount=gate*0.12*impulse*(0.28+0.72*(1.0-s));
  }else{
   float s=fract(t*(0.17+0.21*seed.x)+seed.y*2.13+q.y);
   p=vec2(0.455+(seed.x-0.5)*(0.15+0.19*s)+0.015*a.x,
    0.578+(seed.y-0.5)*0.14+0.08*s+0.025*a.y);
   radius=0.60+1.55*seed.x;
-  amount=gate*0.14*impulse*(0.18+0.36*seed.w);
+  amount=gate*0.09*impulse*(0.18+0.36*seed.w);
  }
  float foam=clamp(0.78+0.24*U.light.z+0.22*length(a.xy),0.0,1.2);
  return vec4(p*vec2(2.0,-2.0)+vec2(-1.0,1.0),radius,-amount*foam);
@@ -62,8 +62,8 @@ vec4 radiance(vec2 loc,float weight){
  float d=dot(loc,loc);
  float energy=abs(weight)*(1.86*exp(-d*12.3)+0.099*exp(-d*2.67));
  if(weight<0.0){
-  vec3 water=vec3(0.28,0.42,0.34)*energy;
-  water+=vec3(0.18,0.29,0.23)*abs(weight)*exp(-d*2.67);
+  vec3 water=vec3(0.25,0.31,0.28)*energy;
+  water+=vec3(0.16,0.21,0.18)*abs(weight)*exp(-d*2.67);
   return vec4(water,0.0);
  }
  return vec4(vec3(0.55,1.38,2.1)*energy,0.0);

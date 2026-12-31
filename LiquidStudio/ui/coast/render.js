@@ -85,7 +85,7 @@ function coastGPU(canvas,rig,bed){
    queue.writeBuffer(uniforms[key],0,data)
    const points=enc.beginRenderPass({colorAttachments:[{view:film,loadOp:'load',storeOp:'store'}]})
    points.setPipeline(pipelines.sparks);points.setBindGroup(0,bindings[key])
-   const count=data[31]>1.5?128*128:coastN*coastN
+   const count=data[31]>1.5?64*64:coastN*coastN
    points.draw(3,count);points.end()
   }
   pass(enc,'blur','blur',[halo],data)
