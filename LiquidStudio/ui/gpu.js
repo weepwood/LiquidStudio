@@ -64,7 +64,7 @@ async function makeGPU(studio){
   }
   return tex
  }
- const tex=[photo(1024,512,textureBytes(0)),photo(1024,512,textureBytes(1)),photo(1024,1024,textureBytes(2)),photo(1024,1024,textureBytes(3)),photo(768,864,textureBytes(4))].map(t=>t.createView())
+ const tex=[photo(1024,512,textureBytes(0)),photo(1024,512,textureBytes(1)),photo(1024,1024,textureBytes(2)),photo(1024,1024,textureBytes(3))].map(t=>t.createView())
  const rand=new Uint8Array(256*256*4)
  for(let i=0,r=20375;i<rand.length;i++){r=(Math.imul(r,1664525)+1013904223)>>>0;rand[i]=r>>>24}
  const grain=photo(256,256,rand).createView()
@@ -148,7 +148,7 @@ async function makeGPU(studio){
  if(err)throw Error(err.message)
  let which=0,lastField=null,lastTick=0,prevFactor=0,seq=0,sample=0,lastKey=''
  let lastUpdate=0,lastMat=-1,runIndex=0
- const rig={coastMaps:[tex[2],tex[3],grain,tex[4]],hydro:{surf,loads,traces,events,currents,potential:pot[1]},canvas,dev,capacity,steps:0,factor:8,complete:0,get count(){return sample},get fine(){return state[which]},get guide(){return parents}}
+ const rig={coastMaps:[tex[2],tex[3],grain],hydro:{surf,loads,traces,events,currents,potential:pot[1]},canvas,dev,capacity,steps:0,factor:8,complete:0,get count(){return sample},get fine(){return state[which]},get guide(){return parents}}
  rig.draw=(f,c,points)=>{
   const p=f.p,d=f.markers,active=!!(d&&f.parents?.length)
   const changed=f!==lastField,advance=!!d&&(changed||f.revision!==seq)

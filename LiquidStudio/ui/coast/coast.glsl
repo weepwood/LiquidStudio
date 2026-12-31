@@ -263,116 +263,290 @@ vec4 lagoon(vec3 ray,vec3 eye,float dist,float angle){
  if(rock.w<min(15.3,dist+h*weight*0.65/ray.y)){return vec4(rock.rgb,0.0);}
  return vec4(mix(col,vec3(0.18,0.227,0.323)*U.sky.y,0.62*far),1.0);
 }
-float leafNoise(vec2 p){
- vec2 g=p*14.0;
- vec2 id=floor(g);
- vec2 f=fract(g)-vec2(0.5);
- vec4 r=noiseMap((id+vec2(0.5))/256.0);
- f+=(r.xy-vec2(0.5))*0.22;
- float shape=exp(-dot(f*vec2(1.0,1.8),f*vec2(1.0,1.8))*8.5);
- return shape*smoothstep(0.46,0.92,r.b);
+// Fully procedural rainforest scene. Geometry, water, foliage, waterfall and
+// underwater optics are ray-marched from analytic volumes and the live fields.
+float rfNoise(vec3 p){
+ return 0.52*value(p.xy*1.7+p.z*0.31)+0.31*value(p.yz*3.2+p.x*0.17)+0.17*value(p.zx*7.1-p.y*0.13);
 }
-vec3 rainforestUnderwater(vec2 uv,float t){
- vec3 plate=rainforestMap(vec2(clamp(uv.x,0.002,0.998),0.5+0.5*clamp(uv.y,0.002,0.998))).rgb;
- vec2 q=clamp(vec2(0.50+(uv.x-0.5)*0.78,0.50+uv.y*0.82),vec2(0.002),vec2(0.998));
- vec4 sw=wave(q);
- vec4 bio=life(q);
- vec4 tr=tracer(q);
- float caustic=0.5+0.5*sin(uv.x*38.0+uv.y*17.0+t*1.6+sw.z*20.0);
- caustic*=0.65+0.35*value(uv*vec2(7.0,11.0)+vec2(t*0.04,-t*0.02));
- vec3 col=plate*(0.78+0.22*U.sky.y);
- vec2 reflectionUv=clamp(uv+vec2(0.018*sw.y+0.012*tr.x,0.028*sw.z+0.014*tr.y),vec2(0.002),vec2(0.998));
- vec3 reflectedCanopy=rainforestMap(vec2(reflectionUv.x,0.5*reflectionUv.y)).rgb;
- float fresnel=smoothstep(0.02,0.52,1.0-uv.y)*(0.21+0.28*abs(sw.x));
- col=mix(col,reflectedCanopy,fresnel*(0.22+0.12*U.sky.z));
- col+=vec3(0.10,0.31,0.24)*pow(max(0.0,caustic),8.0)*(0.18+0.45*U.sky.z);
- vec3 bed=grit(uv*vec2(1.8,1.35)+vec2(0.31,0.22)).rgb;
- float bottom=smoothstep(0.63,0.98,uv.y);
- col=mix(col,vec3(0.025,0.12,0.095)*(0.55+0.65*bed.g),bottom*0.30);
- float ray=exp(-pow(abs((uv.x-0.56)/0.24),2.0))*smoothstep(0.05,0.75,uv.y);
- col+=vec3(0.18,0.40,0.34)*ray*(0.12+0.22*U.sky.y);
- float bubbles=pow(max(0.0,noiseMap(uv*vec2(25.0,19.0)+vec2(t*0.03)).b-0.74)*3.2,2.0);
- col+=vec3(0.26,0.62,0.58)*bubbles*(0.16+0.28*bio.x);
- float drifting=clamp(length(tr.xy)*5.0+tr.z*0.75,0.0,1.0);
- col+=vec3(0.08,0.26,0.22)*drifting*(0.07+0.16*smoothstep(0.1,0.82,uv.y));
- return col;
+float rfEllipsoid(vec3 p,vec3 c,vec3 r){
+ return length((p-c)/r)-1.0;
 }
-vec3 rainforestAbove(vec2 uv,float t){
- float dolly=0.07+0.11*smoothstep(0.0,12.0,fract(t/12.0)*12.0);
- vec2 p=(uv-vec2(0.5))/(1.0+dolly)+vec2(0.5);
- vec3 plate=rainforestMap(vec2(clamp(p.x,0.002,0.998),0.5*clamp(p.y,0.002,0.998))).rgb;
- vec3 col=plate*(0.86+0.14*U.sky.y);
- float horizon=0.595;
- float pool=smoothstep(horizon-0.02,horizon+0.045,p.y);
- vec2 q=clamp(vec2(0.50+(p.x-0.5)*0.75,0.50+(p.y-horizon)*1.20),vec2(0.002),vec2(0.998));
- vec4 sw=wave(q);
- vec4 impactState=wave(vec2(0.47,0.505));
- vec4 impactLife=life(vec2(0.47,0.505));
- vec4 impactTracer=tracer(vec2(0.47,0.505));
- vec4 flowTrace=tracer(clamp(vec2(0.47,0.39+0.20*p.y),vec2(0.002),vec2(0.998)));
- vec3 bed=grit(p*vec2(1.7,1.25)+vec2(0.22,0.16)).rgb;
- float local=0.5+0.5*sin(p.x*31.0+p.y*15.0+t*2.1+sw.z*17.0);
- float waterNoise=value(p*vec2(16.0,23.0)+vec2(t*0.17,-t*0.08));
- vec3 water=mix(vec3(0.012,0.065,0.045),vec3(0.035,0.18,0.11),0.35+0.48*waterNoise);
- water*=0.76+0.24*bed.g;
- water+=vec3(0.09,0.22,0.12)*pow(max(0.0,local),14.0)*(0.10+0.42*U.light.z);
- water+=vec3(0.015,0.11,0.08)*clamp(sw.x,0.0,1.0)*(0.12+0.34*U.bio.w);
- col=mix(col,water,0.34*pool);
- float impactPower=clamp(0.18+1.55*abs(impactState.y)+1.10*abs(impactState.z)+0.42*impactLife.x+2.0*length(impactTracer.xy),0.0,0.72);
- vec2 splashD=(q-vec2(0.47,0.505))*vec2(1.0,1.42);
- float splashRadius=length(splashD);
- float pulse=fract(t*0.34+0.17*value(vec2(t*0.13,0.4)));
- float ring=exp(-pow((splashRadius-(0.024+0.072*pulse))/0.0095,2.0))*smoothstep(0.0,0.12,pulse);
- float ring2=exp(-pow((splashRadius-(0.052+0.065*pulse))/0.013,2.0))*smoothstep(0.08,0.24,pulse);
- float crown=exp(-pow((splashRadius-0.025)/0.035,2.0))*exp(-pow((q.y-0.505)/0.075,2.0));
- col+=vec3(0.06,0.08,0.07)*(ring*0.74+ring2*0.42)*impactPower;
- col+=vec3(0.25,0.29,0.26)*crown*(0.06+0.20*impactPower);
- float centerX=0.505+0.006*sin(t*0.75);
- float fallX=abs(p.x-centerX-0.009*sin(p.y*16.0+t*1.3));
- float width=0.026+0.010*value(vec2(p.y*8.0+t*0.1));
- float sheet=exp(-pow(abs((fallX+0.004*flowTrace.x)/width),2.0))*smoothstep(0.16,0.24,p.y)*(1.0-smoothstep(0.565,0.628,p.y));
- float strands=0.0;
- for(int si=0;si<3;si++){
-  float sf=float(si);
-  float offset=(sf-1.0)*0.013*(0.32+0.92*smoothstep(0.17,0.58,p.y));
-  float sway=0.006*sin(p.y*(29.0+sf*5.0)+t*(1.2+sf*0.27)+flowTrace.y*13.0+sf*2.1);
-  float threadWidth=0.0032+0.0025*smoothstep(0.18,0.60,p.y);
-  float line=exp(-pow(abs((p.x-centerX-offset-sway-0.003*flowTrace.x)/threadWidth),2.0));
-  float knots=0.58+0.42*value(vec2(p.y*(18.0+sf*4.0)+t*(0.16+sf*0.03),sf*13.7+p.x*9.0));
-  strands+=line*knots;
+float rfBox(vec3 p,vec3 c,vec3 b){
+ vec3 q=abs(p-c)-b;
+ return length(max(q,vec3(0.0)))+min(max(q.x,max(q.y,q.z)),0.0);
+}
+float rfRock(vec3 p,vec3 c,vec3 r,float seed){
+ vec3 q=(p-c)/r;
+ float d=length(q)-1.0;
+ float n=value(p.xy*1.35+p.z*0.23+vec2(seed));
+ return d+0.10*(n-0.5)*(1.0-smoothstep(0.62,1.0,abs(q.y)));
+}
+float rfLeaf(vec3 p,vec3 c,vec3 r,float seed){
+ vec3 q=(p-c)/r;
+ float d=length(q)-1.0;
+ float n=value(p.xy*1.85+p.z*0.41+vec2(seed*1.7));
+ return d+0.045*(n-0.5);
+}
+float rfCylinder(vec3 p,vec3 c,float r,float h){
+ vec2 d=abs(vec2(length(p.xz-c.xz),p.y-c.y))-vec2(r,h);
+ return min(max(d.x,d.y),0.0)+length(max(d,vec2(0.0)));
+}
+float rfTrunk(vec3 p,vec3 c,float r,float h,float seed){
+ float d=rfCylinder(p,c,r,h);
+ float bark=0.06*(value(vec2(p.y*2.5+p.z*0.8,p.x*2.0)+vec2(seed))-0.5);
+ return d+bark;
+}
+float rfFallSdf(vec3 p,float t){
+ float y=clamp((p.y-0.25)/4.2,0.0,1.0);
+ float center=0.018*sin(p.y*5.0+t*1.4)+0.012*sin(p.y*13.0-t*2.1);
+ float width=0.42+0.24*y+0.055*rfNoise(p*3.8+vec3(t*0.14));
+ float edge=abs(p.x-center)-width;
+ float top=max(0.25-p.y,p.y-4.45);
+ float depth=abs(p.z-4.42)-0.10;
+ return max(max(edge,top),depth)+0.018*(rfNoise(p*5.0)-0.5);
+}
+float rfWaterHeight(vec2 xz,float t){
+ vec2 q=clamp((xz+vec2(5.4,0.7))/11.2,vec2(0.002),vec2(0.998));
+ vec4 w=wave(q);
+ float n=value(xz*vec2(2.1,3.7)+vec2(t*0.23,-t*0.14));
+ return 0.12+0.055*w.x+0.018*n+0.009*sin(xz.x*3.7+xz.y*2.2+t*1.6);
+}
+vec4 rfWorld(vec3 p){
+ vec4 best=vec4(100.0,0.0,0.0,0.0);
+ float under=smoothstep(0.90,1.10,U.lens.y);
+ float floorLevel=mix(0.045,-1.42,under);
+ float floorD=p.y-floorLevel+0.025*rfNoise(p*0.8);
+ if(floorD<best.x){best=vec4(floorD,3.0,0.0,0.0);}
+ float left=rfBox(p,vec3(-2.12,2.58,6.05),vec3(0.96,2.66,4.46));
+ left+=0.20*(rfNoise(p*1.18)-0.5)+0.09*sin(p.y*1.7+p.z*0.73);
+ left=min(left,rfRock(p,vec3(-2.58,0.95,3.58),vec3(1.22,1.08,1.72),3.4));
+ left=min(left,rfRock(p,vec3(-2.22,3.65,6.35),vec3(1.28,1.58,2.82),5.2));
+ left=min(left,rfRock(p,vec3(-1.88,5.20,8.18),vec3(1.34,0.92,1.56),6.6));
+ float right=rfBox(p,vec3(2.12,2.46,6.16),vec3(0.94,2.58,4.42));
+ right+=0.20*(rfNoise(p*1.24+vec3(4.0))-0.5)+0.09*sin(p.y*1.55+p.z*0.77+1.2);
+ right=min(right,rfRock(p,vec3(2.56,0.92,3.58),vec3(1.20,1.06,1.74),9.1));
+ right=min(right,rfRock(p,vec3(2.22,3.54,6.24),vec3(1.26,1.56,2.76),11.3));
+ right=min(right,rfRock(p,vec3(1.86,5.08,8.10),vec3(1.32,0.94,1.58),12.5));
+ if(left<best.x){best=vec4(left,1.0,0.0,1.7);}
+ if(right<best.x){best=vec4(right,1.0,0.0,7.4);}
+ float back=rfBox(p,vec3(0.0,2.55,10.15),vec3(4.25,2.92,0.62));
+ back+=0.16*(rfNoise(p*1.35+vec3(12.0))-0.5);
+ if(back<best.x){best=vec4(back,1.0,0.0,31.0);}
+ float rear=rfRock(p,vec3(0.0,2.05,9.25),vec3(2.90,2.25,0.72),29.0);
+ rear+=0.18*(rfNoise(p*1.35+vec3(8.0))-0.5);
+ if(rear<best.x){best=vec4(rear,1.0,0.0,29.0);}
+ float trunkA=rfTrunk(p,vec3(-1.72,3.05,6.22),0.18,2.55,51.0);
+ trunkA=min(trunkA,rfRock(p,vec3(-1.22,5.02,6.05),vec3(0.78,0.17,0.18),52.0));
+ float trunkB=rfTrunk(p,vec3(1.72,2.92,6.55),0.21,2.45,57.0);
+ trunkB=min(trunkB,rfRock(p,vec3(1.20,4.78,6.36),vec3(0.82,0.17,0.20),58.0));
+ if(trunkA<best.x){best=vec4(trunkA,6.0,0.0,51.0);}
+ if(trunkB<best.x){best=vec4(trunkB,6.0,0.0,57.0);}
+ float bank=rfRock(p,vec3(-0.92,0.33,2.48),vec3(1.12,0.32,0.78),63.0);
+ bank=min(bank,rfRock(p,vec3(1.10,0.30,2.62),vec3(1.18,0.28,0.82),64.0));
+ if(bank<best.x){best=vec4(bank,3.0,0.0,63.0);}
+ if(under<0.5){
+ for(int i=0;i<3;i++){
+  float fi=float(i);
+  float sx=sin(fi*4.1)*0.58;
+  float sz=4.02+0.22*cos(fi*2.7);
+  vec3 c=vec3(sx,0.20+0.05*fract(fi/2.0),sz);
+  vec3 r=vec3(0.26+0.14*fract(fi/3.0),0.22+0.10*fract((fi+1.0)/2.0),0.30+0.16*fract(fi/2.0));
+  float d=rfRock(p,c,r,70.0+fi);
+  if(d<best.x){best=vec4(d,3.0,0.0,70.0+fi);}
  }
- strands*=smoothstep(0.16,0.24,p.y)*(1.0-smoothstep(0.565,0.628,p.y));
- float thread=exp(-pow(abs((p.x-centerX-0.010*sin(p.y*42.0+t*2.0+flowTrace.y*11.0))/0.007),2.0))*sheet;
- float specular=pow(max(0.0,0.5+0.5*sin(p.y*76.0-t*5.1+flowTrace.x*18.0)),18.0)*strands;
- float mist=exp(-pow(abs((p.y-0.605)/0.047),2.0))*exp(-pow(abs((p.x-centerX)/0.20),2.0));
- col+=vec3(0.25,0.32,0.28)*sheet*(0.10+0.08*waterNoise);
- col+=vec3(0.56,0.61,0.57)*strands*(0.075+0.07*waterNoise);
- col+=vec3(0.82,0.86,0.82)*thread*(0.075+0.11*U.light.z);
- col+=vec3(0.92,0.95,0.92)*specular*(0.04+0.08*U.light.z);
- col+=vec3(0.16,0.22,0.18)*mist*(0.08+0.10*waterNoise);
- float reflection=exp(-pow(abs((p.x-centerX)/0.19),2.0))*smoothstep(horizon+0.01,0.74,p.y);
- reflection*=0.40+0.60*sin(p.y*58.0-t*2.6+waterNoise*4.0)*sin(p.y*21.0+t*0.7);
- col+=vec3(0.05,0.17,0.10)*max(0.0,reflection)*pool;
- float splashPower=clamp(0.16+1.45*abs(impactState.y)+1.0*abs(impactState.z)+0.38*impactLife.x,0.0,0.58);
- vec2 splash=(q-vec2(0.47,0.505))*vec2(1.0,1.38);
- float splashR=length(splash);
- float phase=fract(t*0.31+value(vec2(t*0.11,2.7)));
- float impactRing=exp(-pow((splashR-(0.022+0.073*phase))/0.010,2.0))*smoothstep(0.0,0.14,phase);
- float impactRing2=exp(-pow((splashR-(0.054+0.059*phase))/0.014,2.0))*smoothstep(0.08,0.25,phase);
- float crown2=exp(-pow((splashR-0.027)/0.036,2.0))*exp(-pow((q.y-0.505)/0.083,2.0));
- col+=vec3(0.05,0.07,0.06)*(impactRing*0.82+impactRing2*0.5)*splashPower;
- col+=vec3(0.28,0.33,0.29)*crown2*(0.07+0.22*splashPower);
+ float foam=rfEllipsoid(p,vec3(0.0,0.19,4.38),vec3(0.72,0.12,0.36));
+ if(foam<best.x){best=vec4(foam,5.0,0.0,82.0);}
+ float fallBox=rfFallSdf(p,U.grid.y);
+ if(fallBox<best.x){best=vec4(fallBox,5.0,0.0,1.0);}
+ for(int i=0;i<3;i++){
+  float fi=float(i);
+  float side=1.0;
+  if(i<4){side=-1.0;}
+  vec3 c=vec3(side*(1.55+0.39*fi),0.28+0.84*fract(fi/3.0),2.35+0.98*fi);
+  vec3 r=vec3(0.65+0.24*fract(fi/2.0),0.46+0.36*fract((fi+1.0)/3.0),0.72+0.36*fract(fi/2.0));
+  float d=rfRock(p,c,r,13.0+fi);
+  if(d<best.x){best=vec4(d,1.0,0.0,13.0+fi);}
+ }
+ }
+ if(under<0.5){
+ for(int i=0;i<8;i++){
+  float fi=float(i);
+  float side=1.0;
+  if(i<6){side=-1.0;}
+  vec3 c=vec3(side*(1.46+0.54*fract(fi/6.0)),1.12+3.00*fract(fi/5.0),2.28+0.54*fi);
+  float lean=0.12*sin(fi*2.1);
+  c.x+=lean;
+  vec3 r=vec3(0.40+0.32*fract(fi/3.0),0.34+0.30*fract((fi+1.0)/2.0),0.52+0.32*fract(fi/2.0));
+  float d=rfLeaf(p,c,r,21.0+fi);
+  if(d<best.x){best=vec4(d,2.0,0.0,21.0+fi);}
+ }
+ for(int i=0;i<3;i++){
+  float fi=float(i);
+  vec3 c=vec3(-2.35+1.05*fi,4.62+0.54*fract(fi/2.0),3.30+3.10*fract(fi/4.0));
+  vec3 r=vec3(0.82+0.34*fract(fi/2.0),0.58+0.40*fract((fi+1.0)/3.0),0.96+0.58*fract(fi/3.0));
+  float d=rfLeaf(p,c,r,37.0+fi);
+  if(d<best.x){best=vec4(d,2.0,0.0,37.0+fi);}
+ }
+ }
+ return best;
+}
+vec3 rfSky(vec3 ray,float t){
+ float sun=max(0.0,dot(ray,normalize(vec3(-0.35,0.82,0.26))));
+ float shafts=pow(max(0.0,dot(ray,normalize(vec3(-0.20,0.72,0.48)))),8.0);
+ float haze=cloud(vec2(ray.x*2.1+t*0.012,ray.y*3.3+4.0));
+ vec3 col=mix(vec3(0.022,0.072,0.045),vec3(0.11,0.24,0.15),smoothstep(-0.05,0.65,ray.y));
+ col+=vec3(0.30,0.48,0.25)*shafts*(0.44+0.56*haze);
+ col+=vec3(1.0,0.82,0.54)*pow(sun,36.0)*0.72;
  return col;
+}
+vec3 rfNormal(vec3 p){
+ float e=0.012;
+ float dx=rfWorld(p+vec3(e,0.0,0.0)).x-rfWorld(p-vec3(e,0.0,0.0)).x;
+ float dy=rfWorld(p+vec3(0.0,e,0.0)).x-rfWorld(p-vec3(0.0,e,0.0)).x;
+ float dz=rfWorld(p+vec3(0.0,0.0,e)).x-rfWorld(p-vec3(0.0,0.0,e)).x;
+ return normalize(vec3(dx,dy,dz));
+}
+float rfWaterfall(vec3 p,float t){
+ float z=4.42+0.06*sin(t*0.8);
+ float yFade=smoothstep(0.18,0.54,p.y)*(1.0-smoothstep(3.55,4.65,p.y));
+ float zFade=exp(-pow((p.z-z)/0.15,2.0));
+ float center=0.018*sin(p.y*5.0+t*1.4)+0.012*sin(p.y*13.0-t*2.1);
+ float sheet=exp(-pow((p.x-center)/(.23+0.07*p.y),2.0));
+ float strands=0.0;
+ for(int i=0;i<4;i++){
+  float fi=float(i);
+  float x=(fi-1.5)*0.095+0.014*sin(p.y*(9.0+fi*2.0)+t*(1.3+fi*0.2));
+  strands+=exp(-pow((p.x-x)/0.018,2.0))*(0.55+0.45*value(vec2(p.y*12.0+fi*8.0,t*0.08+fi)));
+ }
+ return yFade*zFade*(0.28*sheet+0.48*strands);
+}
+float rfMist(vec3 p,float t){
+ vec3 c=vec3(0.0,0.20,4.36);
+ float d=length((p-c)/vec3(0.82,0.24,0.48));
+ float n=rfNoise(p*4.2+vec3(t*0.16));
+ return exp(-d*d*2.2)*smoothstep(0.38,0.72,n)*0.34;
 }
 vec4 rainforestScene(vec2 uv){
  float t=U.grid.y;
- float underwater=smoothstep(0.90,1.10,U.lens.y);
- vec2 p=(uv-vec2(0.5))/(1.0+0.06*underwater)+vec2(0.5);
- vec3 col=vec3(0.0);
- if(underwater>0.5){col=rainforestUnderwater(p,t);}else{col=rainforestAbove(p,t);}
- float vignette=1.0-0.20*dot(uv-vec2(0.5),uv-vec2(0.5));
+ float under=smoothstep(0.90,1.10,U.lens.y);
+ float aspect=U.grid.w/max(U.grid.z,0.00001);
+ float yaw=U.lens.x;
+ vec3 eye=vec3(0.0,1.92,-3.72);
+ vec3 lookAt=vec3(0.0,1.86,4.72);
+ if(under>0.5){eye=vec3(0.0,-0.42,1.56);lookAt=vec3(0.0,-1.04,4.90);}
+ eye.x+=sin(yaw)*0.42;eye.z+=cos(yaw)*0.18-0.18;
+ lookAt.x+=sin(yaw)*0.18;
+ vec3 forward=normalize(lookAt-eye);
+ vec3 right=normalize(cross(forward,vec3(0.0,1.0,0.0)));
+ vec3 up=cross(right,forward);
+ float fov=0.92/(0.78+0.004*U.lens.z);
+ vec3 ray=normalize(forward+right*(uv.x-0.5)*aspect*fov+up*(0.5-uv.y)*fov);
+ vec3 col=rfSky(ray,t);
+ float trans=1.0;
+ float dist=0.12;
+ float hit=80.0;
+ float mat=0.0;
+ vec3 hitP=vec3(0.0);
+ for(int i=0;i<23;i++){
+  if(under>0.5&&i>18){break;}
+  vec3 p=eye+ray*dist;
+  float water=rfWaterHeight(p.xz,t);
+  if(under<0.5&&ray.y<0.0&&p.y<=water&&p.z>1.2&&p.z<10.8&&abs(p.x)<2.55){
+   hit=dist;hitP=p;mat=4.0;break;
+  }
+  vec4 world=rfWorld(p);
+  float volume=rfWaterfall(p,t)+rfMist(p,t);
+  col+=vec3(0.55,0.67,0.60)*volume*0.018*trans;
+  trans*=1.0-clamp(volume*0.018,0.0,0.12);
+  if(world.x<0.012){hit=dist;hitP=p;mat=world.y;break;}
+  float stepLen=clamp(world.x*0.72,0.035,0.42);
+  dist+=stepLen;
+  if(dist>80.0){break;}
+ }
+ if(hit<80.0){
+  if(mat==4.0){
+   vec2 xz=hitP.xz;
+   float wh=rfWaterHeight(xz,t);
+   float e=0.018;
+   float nx=rfWaterHeight(xz+vec2(e,0.0),t)-rfWaterHeight(xz-vec2(e,0.0),t);
+   float nz=rfWaterHeight(xz+vec2(0.0,e),t)-rfWaterHeight(xz-vec2(0.0,e),t);
+   vec3 n=normalize(vec3(-nx/(2.0*e),1.0,-nz/(2.0*e)));
+   vec3 refl=rfSky(reflect(ray,n),t);
+   float fresnel=0.035+0.965*pow(1.0-max(0.0,dot(n,-ray)),5.0);
+   vec3 waterCol=mix(vec3(0.008,0.048,0.055),refl,0.24+0.56*fresnel);
+   vec2 q=clamp((xz+vec2(5.4,0.7))/11.2,vec2(0.002),vec2(0.998));
+   vec4 w=wave(q);vec4 b=life(q);vec4 tr=tracer(q);
+   float caustic=pow(max(0.0,0.5+0.5*sin(xz.x*17.0+xz.y*11.0+t*1.6+w.z*18.0)),12.0);
+   float splash=exp(-dot(xz-vec2(0.0,4.36),xz-vec2(0.0,4.36))*3.2)*(0.24+0.56*abs(w.y)+0.4*b.x);
+   waterCol+=vec3(0.12,0.24,0.16)*caustic*(0.10+0.28*U.sky.y);
+   float rings=pow(max(0.0,0.5+0.5*sin(length(xz-vec2(0.0,4.36))*28.0-t*3.2)),10.0);
+   waterCol+=vec3(0.35,0.40,0.36)*splash*0.16+vec3(0.42,0.54,0.47)*rings*0.12;
+   waterCol+=vec3(0.06,0.16,0.12)*length(tr.xy)*2.5;
+   col=mix(col,waterCol,trans);
+   if(under>0.5){col=mix(col,vec3(0.015,0.16,0.14),0.22+0.23*smoothstep(0.2,1.0,uv.y));col+=vec3(0.06,0.22,0.18)*caustic*0.35;}
+  }else{
+   vec3 n=rfNormal(hitP);
+   vec3 light=normalize(vec3(-0.35,0.78,-0.25));
+   float bump=rfNoise(hitP*7.5+vec3(t*0.02))-0.5;
+   float diff=0.22+0.78*max(0.0,dot(n,light))+0.16*bump;
+   float rim=pow(1.0-max(0.0,dot(n,-ray)),3.0);
+   vec3 base=vec3(0.025,0.065,0.040);
+   if(mat<1.5){
+    float moss=smoothstep(0.34,0.73,rfNoise(hitP*2.4));
+    float strata=0.5+0.5*sin(hitP.y*5.7+hitP.z*1.25+rfNoise(hitP*3.0)*2.2);
+    float crack=pow(max(0.0,0.5+0.5*sin(hitP.x*18.0+hitP.z*3.1+rfNoise(hitP*8.0)*5.0)),12.0);
+    float vine=pow(max(0.0,0.5+0.5*sin(hitP.z*8.0+hitP.y*2.4+rfNoise(hitP*5.5)*4.0)),7.0);
+    float leaves=pow(max(0.0,0.5+0.5*sin(hitP.y*11.0+hitP.z*4.8+rfNoise(hitP*5.0)*5.0)),6.0);
+    vec3 rockBase=vec3(0.13,0.15,0.12)*(0.72+0.28*rfNoise(hitP*2.7));
+    rockBase*=0.72+0.28*strata;
+    vec3 mossBase=vec3(0.018,0.12,0.035)*(0.72+0.44*rfNoise(hitP*4.2));
+    vec3 leafBase=vec3(0.012,0.19,0.050)*(0.72+0.44*rfNoise(hitP*6.0));
+    base=mix(rockBase,mossBase,clamp(moss*.48+0.16*strata,0.0,0.70));
+    base=mix(base,leafBase,leaves*0.42);
+    base*=0.78+0.22*strata;
+    base+=vec3(0.025,0.055,0.026)*crack;
+    base+=vec3(0.008,0.075,0.018)*vine;
+   }
+   else if(mat<2.5){
+    float leafVein=0.5+0.5*sin(hitP.y*18.0+hitP.x*5.0+rfNoise(hitP*4.0)*3.0);
+    base=vec3(0.014,0.24,0.050)*(0.68+0.34*rfNoise(hitP*2.2));
+    base+=vec3(0.012,0.12,0.028)*pow(leafVein,5.0);
+   }
+   else if(mat<4.5){
+    float wet=smoothstep(0.42,0.05,hitP.y);
+    base=vec3(0.15,0.12,0.070)*(0.74+0.28*rfNoise(hitP*2.4));
+    base=mix(base,vec3(0.035,0.14,0.055),wet*0.33);
+   }
+   else if(mat<6.5){
+    float bark=0.5+0.5*sin(hitP.y*9.5+hitP.z*3.4+rfNoise(hitP*3.6)*3.0);
+    base=vec3(0.16,0.075,0.032)*(0.70+0.34*bark);
+    base+=vec3(0.04,0.16,0.045)*smoothstep(0.60,0.86,rfNoise(hitP*5.0));
+   }
+   else{
+    float threads=0.48+0.52*pow(max(0.0,0.5+0.5*sin(hitP.y*29.0+hitP.x*18.0+t*2.1)),8.0);
+    base=vec3(0.72,0.88,0.96)*(0.72+0.34*threads);
+    base+=vec3(0.10,0.16,0.18)*threads;
+   }
+   col=mix(col,base*diff+vec3(0.14,0.24,0.20)+vec3(0.23,0.31,0.24)*rim,trans);
+  }
+ }
+ float volume=0.0;
+ for(int vi=0;vi<6;vi++){
+  float s=6.0+float(vi)*1.05;
+  vec3 vp=eye+ray*s;
+  volume+=rfWaterfall(vp,t)*0.13+rfMist(vp,t)*0.09;
+ }
+ volume=clamp(volume,0.0,0.82);
+ col=mix(col,vec3(0.48,0.63,0.55),volume*0.52);
+ col+=vec3(0.62,0.72,0.66)*volume*0.11;
+ float vignette=1.0-0.18*dot(uv-vec2(0.5),uv-vec2(0.5));
+ float fogDepth=hit;
+ if(hit>=80.0){fogDepth=22.0;}
+ float fogAmt=smoothstep(7.0,22.0,fogDepth)*0.34;
+ col=mix(col,vec3(0.035,0.090,0.065),fogAmt);
  return vec4(col*vignette,1.0);
 }
+
 vec4 coast(vec2 uv){
  if(U.light.w>1.0){return rainforestScene(uv);}
  float pitch=U.lens.y;
