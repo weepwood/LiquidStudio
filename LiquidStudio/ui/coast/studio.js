@@ -108,7 +108,7 @@ function showBeach(studio){
   studio.tool='stir';studio.keyboard=[.39,.69];tab=0
  }
  studio.field=new BeachField(studio.values(),active().mat,scene)
- studio.resolution=scene===10?0.90:1
+ studio.resolution=scene===10?0.78:1
  studio.last=0;studio.elapsed=0
  // Wait briefly for the preferred renderer on a direct #beach launch.
  // Do not switch canvases under a gesture, a recording or a paused frame.
@@ -166,7 +166,7 @@ function beachFrame(studio,delta,time){
   if(time-f.sample>=820){
    f.fps=Math.round(1000*f.frames/(time-f.sample));f.frames=0;f.sample=time
    if(f.fps<41)studio.resolution=max(.62,studio.resolution-.1)
-   if(f.fps>55)studio.resolution=min(scene===10?.90:1,studio.resolution+.05)
+   if(f.fps>55)studio.resolution=min(scene===10?.82:1,studio.resolution+.05)
    beachBadge(studio)
   }
  }
